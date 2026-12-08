@@ -784,8 +784,22 @@
             }
 
             if (appSettings.whatsappType === 'business') {
-                // Esquema oficial compatible con iOS/Safari para abrir WhatsApp Business sin error de dirección inválida
-                window.location.href = `whatsapp://send?phone=${digits}`;
+                // Copiar número al portapapeles como respaldo instantáneo si iOS deriva al WhatsApp común
+                try {
+                    const tempInput = document.createElement('input');
+                    tempInput.value = '+' + digits;
+                    document.body.appendChild(tempInput);
+                    tempInput.select();
+                    tempInput.setSelectionRange(0, 99999);
+                    document.execCommand('copy');
+                    document.body.removeChild(tempInput);
+                    showToast('N° +' + digits + ' copiado para WA Business');
+                } catch (e) {}
+
+                // Usar enlace universal HTTPS válido para Safari/PWA en iOS (evita error de dirección no válida)
+                setTimeout(() => {
+                    window.location.href = `https://api.whatsapp.com/send?phone=${digits}`;
+                }, 250);
             } else {
                 window.location.href = `https://wa.me/${digits}`;
             }
