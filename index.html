@@ -119,8 +119,13 @@
             box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14) !important;
             border-radius: 14px !important;
             overflow: hidden;
-            margin-top: 76px !important;
+            margin-top: 122px !important;
             margin-left: 14px !important;
+        }
+        @media (min-width: 640px) {
+            .leaflet-control-zoom {
+                margin-top: 84px !important;
+            }
         }
         .leaflet-control-zoom a {
             background: rgba(255, 255, 255, 0.94) !important;
@@ -138,6 +143,83 @@
             border-radius: 8px 0 0 0;
             font-size: 10px !important;
             padding: 2px 6px !important;
+        }
+
+        /* ===================================================================== */
+        /* MODO NOCTURNO SUAVE (GRISES PIZARRA, AZUL PETRÓLEO Y LADRILLO)          */
+        /* ===================================================================== */
+        body.night-mode {
+            background-color: #1A232B;
+            color: #E2E8F0;
+        }
+        body.night-mode #map {
+            background-color: #1A232B;
+        }
+        body.night-mode .leaflet-tile-pane {
+            filter: brightness(0.84) contrast(1.06) saturate(0.88);
+        }
+        body.night-mode .glass-panel {
+            background: rgba(26, 39, 49, 0.93);
+            border-color: rgba(71, 95, 114, 0.55);
+            box-shadow: 0 14px 34px -6px rgba(9, 14, 20, 0.55);
+            color: #E2E8F0;
+        }
+        body.night-mode .leaflet-control-zoom a {
+            background: rgba(26, 39, 49, 0.94) !important;
+            color: #E2E8F0 !important;
+            border-bottom-color: #334858 !important;
+        }
+        body.night-mode .leaflet-control-attribution {
+            background: rgba(26, 39, 49, 0.85) !important;
+            color: #94A3B8 !important;
+        }
+        body.night-mode .pin-pill {
+            background: rgba(26, 39, 49, 0.96);
+            color: #F1F5F9;
+        }
+        body.night-mode .bg-white {
+            background-color: #1E2C37 !important;
+        }
+        body.night-mode .bg-white\/65,
+        body.night-mode .bg-white\/85,
+        body.night-mode .bg-white\/90 {
+            background-color: rgba(26, 39, 49, 0.92) !important;
+        }
+        body.night-mode .bg-slate-50,
+        body.night-mode .bg-slate-100,
+        body.night-mode .bg-slate-100\/90 {
+            background-color: #263744 !important;
+        }
+        body.night-mode .bg-\[\#F4F6F9\]\/95 {
+            background-color: rgba(26, 35, 43, 0.95) !important;
+        }
+        body.night-mode .border-slate-100,
+        body.night-mode .border-slate-200,
+        body.night-mode .border-slate-200\/60,
+        body.night-mode .border-slate-200\/70,
+        body.night-mode .border-slate-200\/80,
+        body.night-mode .border-slate-200\/90 {
+            border-color: #354959 !important;
+        }
+        body.night-mode .text-slate-900,
+        body.night-mode .text-slate-800 {
+            color: #F1F5F9 !important;
+        }
+        body.night-mode .text-slate-700,
+        body.night-mode .text-slate-600 {
+            color: #CBD5E1 !important;
+        }
+        body.night-mode .text-slate-500,
+        body.night-mode .text-slate-400 {
+            color: #94A3B8 !important;
+        }
+        body.night-mode .bg-amber-50\/85 {
+            background-color: rgba(184, 93, 67, 0.18) !important;
+            border-color: rgba(200, 109, 81, 0.45) !important;
+        }
+        body.night-mode .accent-brick {
+            background-color: #C86D51 !important;
+            color: #FFFFFF !important;
         }
 
         /* Scrollbars discretos */
@@ -238,6 +320,17 @@
         <button onclick="toggleMapPinMode(false)" class="bg-white/20 hover:bg-white/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">Cancelar</button>
     </div>
 
+    <!-- BOTONES FLOTANTES INFERIORES DEL MAPA (GPS Y ENCUADRAR TODAS) -->
+    <div class="fixed bottom-20 lg:bottom-5 right-3.5 z-[1000] flex flex-col gap-2">
+        <button onclick="locateTruckGPS()" title="Mi ubicación GPS" class="glass-panel hover:bg-white active:scale-95 text-slate-800 w-11 h-11 rounded-2xl flex items-center justify-center transition">
+            <svg class="w-5 h-5 text-[#1B4965]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+        </button>
+        <button onclick="fitAllActiveFlags()" title="Ver todas las banderas activas" class="glass-panel hover:bg-white active:scale-95 text-slate-800 px-3.5 h-11 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-bold transition">
+            <svg class="w-4 h-4 text-[#2A9D8F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            <span>Todas</span>
+        </button>
+    </div>
+
     <!-- ===================================================================== -->
     <!-- SIDEBAR FLOTANTE DE CLIENTES (A-Z) EN PC / PESTAÑA EN MÓVIL (Z-1100)  -->
     <!-- ===================================================================== -->
@@ -327,33 +420,80 @@
     </aside>
 
     <!-- ===================================================================== -->
-    <!-- CONTROLES FLOTANTES INFERIORES DEL MAPA (GPS Y ENCUADRAR)             -->
+    <!-- MODAL CONFIGURACIÓN (WHATSAPP Y MODO NOCTURNO) (Z-INDEX 1350)         -->
     <!-- ===================================================================== -->
-    <div class="fixed bottom-20 lg:bottom-5 right-3.5 z-[1000] flex flex-col gap-2">
-        <button onclick="locateTruckGPS()" title="Mi ubicación GPS" class="glass-panel hover:bg-white active:scale-95 text-slate-800 w-11 h-11 rounded-2xl flex items-center justify-center transition">
-            <svg class="w-5 h-5 text-[#1B4965]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>
-        </button>
-        <button onclick="fitAllActiveFlags()" title="Ver todas las banderas activas" class="glass-panel hover:bg-white active:scale-95 text-slate-800 px-3.5 h-11 rounded-2xl flex items-center justify-center gap-2 text-xs font-bold transition">
-            <svg class="w-4 h-4 text-[#2A9D8F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-            <span>Ver todos</span>
-        </button>
+    <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[1350] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden p-5 space-y-4 pb-safe max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-base text-slate-900">Configuración</h3>
+                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <!-- Sección Tema Visual -->
+            <div>
+                <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Apariencia del Mapa y Paneles</span>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" id="optThemeLight" onclick="setThemePreference('light')" class="p-3 rounded-2xl border text-left transition">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="w-4 h-4 rounded-full bg-[#F8FAFC] border border-slate-300"></span>
+                            <span class="font-extrabold text-xs text-slate-900">Modo Día</span>
+                        </div>
+                        <span class="text-[11px] text-slate-500 block">Claro y luminoso</span>
+                    </button>
+
+                    <button type="button" id="optThemeNight" onclick="setThemePreference('night')" class="p-3 rounded-2xl border text-left transition">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="w-4 h-4 rounded-full bg-[#1E2C37] border-2 border-[#C86D51]"></span>
+                            <span class="font-extrabold text-xs text-slate-900">Nocturno</span>
+                        </div>
+                        <span class="text-[11px] text-slate-500 block">Petróleo y ladrillo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sección WhatsApp -->
+            <div>
+                <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Aplicación de Mensajes</span>
+                <div class="space-y-2">
+                    <button type="button" id="optWaBusiness" onclick="setWhatsappPreference('business')" class="w-full p-3 rounded-2xl border text-left flex items-center justify-between transition">
+                        <div>
+                            <span class="font-extrabold text-xs text-slate-900 block">WhatsApp Business (Recomendado)</span>
+                            <span class="text-[11px] text-slate-500">Abre directo tu cuenta comercial</span>
+                        </div>
+                        <span id="checkWaBusiness" class="w-5 h-5 rounded-full border-2 flex items-center justify-center"></span>
+                    </button>
+
+                    <button type="button" id="optWaStandard" onclick="setWhatsappPreference('standard')" class="w-full p-3 rounded-2xl border text-left flex items-center justify-between transition">
+                        <div>
+                            <span class="font-extrabold text-xs text-slate-900 block">WhatsApp Común</span>
+                            <span class="text-[11px] text-slate-500">Abre la aplicación estándar</span>
+                        </div>
+                        <span id="checkWaStandard" class="w-5 h-5 rounded-full border-2 flex items-center justify-center"></span>
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="closeSettingsModal()" class="w-full py-2.5 rounded-xl bg-[#C86D51] hover:bg-[#B45D42] text-white text-xs font-bold transition">Listo</button>
+        </div>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- TARJETA FLOTANTE DE ACCIÓN AL TOCAR UNA BANDERA (Z-INDEX 1150)        -->
+    <!-- TARJETA FLOTANTE AL TOCAR UN MARCADOR EN EL MAPA (Z-INDEX 1150)       -->
     <!-- ===================================================================== -->
     <div id="actionCardOverlay" class="hidden fixed bottom-20 lg:bottom-5 left-3.5 right-3.5 lg:left-[432px] lg:right-auto lg:w-[400px] z-[1150]">
-        <div id="actionCardContent" class="glass-panel rounded-3xl p-4 shadow-2xl border border-white/90"></div>
+        <div id="actionCardContent" class="glass-panel rounded-2xl p-4 shadow-2xl"></div>
     </div>
 
     <!-- ===================================================================== -->
     <!-- MODAL CREAR / EDITAR CLIENTE (Z-INDEX 1300)                           -->
     <!-- ===================================================================== -->
-    <div id="formModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[1300] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="formModal" class="hidden fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-[1300] flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-2.5">
-                    <span id="formHeaderColorDot" class="w-3.5 h-3.5 rounded-full border border-white shadow-xs" style="background-color: #556B2F;"></span>
+                    <span id="formHeaderColorDot" class="w-3.5 h-3.5 rounded-full bg-[#556B2F]"></span>
                     <h2 id="formModalTitle" class="font-extrabold text-base text-slate-900">Nuevo Cliente</h2>
                 </div>
                 <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
@@ -361,32 +501,32 @@
                 </button>
             </div>
 
-            <div class="p-5 overflow-y-auto thin-scroll space-y-3.5">
+            <div class="p-5 overflow-y-auto space-y-3.5 thin-scroll">
                 <input type="hidden" id="fieldInternalId">
                 <input type="hidden" id="fieldLat">
                 <input type="hidden" id="fieldLng">
 
                 <div class="grid grid-cols-3 gap-2.5">
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1">N° Cliente (ID)</label>
-                        <input type="text" id="fieldClientCode" placeholder="Ej: 105" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-[#1D4E5F]">
+                    <div class="col-span-1">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">N° Cliente (ID)</label>
+                        <input type="text" id="fieldClientCode" placeholder="Ej: 105" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-[#1D4E5F]">
                     </div>
                     <div class="col-span-2">
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Nombre del Cliente *</label>
-                        <input type="text" id="fieldName" placeholder="Ej: Depósito San José" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-[#1D4E5F]">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del Cliente *</label>
+                        <input type="text" id="fieldName" placeholder="Ej: Distribuidora del Valle" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#1D4E5F]">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Teléfono / WhatsApp</label>
-                    <input type="tel" id="fieldPhone" placeholder="Ej: +55 48 99999-0000" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:bg-white focus:border-[#1D4E5F]">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Teléfono / WhatsApp</label>
+                    <input type="tel" id="fieldPhone" placeholder="Ej: +55 48 99123-4567" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-[#1D4E5F]">
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Dirección, Coordenadas o Link de Maps *</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Dirección o Link de Google Maps</label>
                     <div class="flex gap-2">
-                        <input type="text" id="fieldAddress" placeholder="Calle, número, ciudad o link de Google Maps" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:bg-white focus:border-[#1D4E5F]">
-                        <button type="button" id="geocodeBtn" onclick="searchAddressNominatim()" class="bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+                        <input type="text" id="fieldAddress" placeholder="Calle, número, ciudad o link de Maps" class="flex-1 px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:bg-white focus:border-[#1D4E5F]">
+                        <button type="button" id="geocodeBtn" onclick="searchAddressNominatim()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
                             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                             <span>Buscar</span>
                         </button>
@@ -396,66 +536,31 @@
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1.5">Color de Bandera</label>
-                    <div id="formColorSwatches" class="grid grid-cols-2 gap-2"></div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Color de prioridad</label>
+                    <div id="formColorSwatches" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Notas de acceso para camión</label>
-                    <textarea id="fieldNotes" rows="2" placeholder="Ej: Entrar marcha atrás, horario de descarga, altura máxima..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:bg-white focus:border-[#1D4E5F]"></textarea>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Notas de descarga / acceso</label>
+                    <textarea id="fieldNotes" rows="2" placeholder="Ej: Portón lateral, descarga con autoelevador..." class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#1D4E5F]"></textarea>
                 </div>
 
-                <label class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/80 cursor-pointer">
+                <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer">
                     <div>
-                        <span class="text-xs font-bold text-slate-800 block">Mostrar en el mapa hoy</span>
-                        <span class="text-[11px] text-slate-500">Activalo para verlo entre tus paradas</span>
+                        <span class="text-xs font-bold text-slate-900 block">Activar bandera en el mapa</span>
+                        <span class="text-[11px] text-slate-500">Se mostrará hoy en tu ruta</span>
                     </div>
-                    <input type="checkbox" id="fieldActive" checked class="w-5 h-5 accent-[#1D4E5F] rounded cursor-pointer">
+                    <input type="checkbox" id="fieldActive" checked class="w-5 h-5 accent-[#1D4E5F] rounded">
                 </label>
             </div>
 
             <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between gap-2 shrink-0 pb-safe">
-                <button id="formDeleteBtn" type="button" onclick="deleteClientFromModal()" class="hidden text-rose-700 hover:bg-rose-50 px-3 py-2 rounded-xl text-xs font-bold transition">Eliminar</button>
+                <button type="button" id="formDeleteBtn" onclick="deleteClientFromModal()" class="hidden px-3 py-2 rounded-xl text-rose-700 hover:bg-rose-50 text-xs font-bold transition">Eliminar</button>
                 <div class="flex items-center gap-2 ml-auto">
                     <button type="button" onclick="closeFormModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/70 transition">Cancelar</button>
                     <button type="button" onclick="saveClientForm()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#1B4965] hover:bg-[#14374D] text-white shadow-xs transition">Guardar</button>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- MODAL CONFIGURACIÓN (WHATSAPP BUSINESS VS COMÚN) (Z-INDEX 1350)       -->
-    <!-- ===================================================================== -->
-    <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[1350] flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden p-5 space-y-4 pb-safe">
-            <div class="flex items-center justify-between">
-                <h3 class="font-extrabold text-base text-slate-900">Configuración de Contacto</h3>
-                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                </button>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-                Elegí qué aplicación querés abrir al tocar el botón de mensaje o llamada en la ficha de cada cliente:
-            </p>
-            <div class="space-y-2.5">
-                <button type="button" id="optWaBusiness" onclick="setWhatsappPreference('business')" class="w-full p-3.5 rounded-2xl border text-left flex items-center justify-between transition">
-                    <div>
-                        <span class="font-extrabold text-xs text-slate-900 block">WhatsApp Business (Recomendado)</span>
-                        <span class="text-[11px] text-slate-500">Abre directo tu cuenta comercial para escribir o llamar</span>
-                    </div>
-                    <span id="checkWaBusiness" class="w-5 h-5 rounded-full border-2 flex items-center justify-center"></span>
-                </button>
-
-                <button type="button" id="optWaStandard" onclick="setWhatsappPreference('standard')" class="w-full p-3.5 rounded-2xl border text-left flex items-center justify-between transition">
-                    <div>
-                        <span class="font-extrabold text-xs text-slate-900 block">WhatsApp Común</span>
-                        <span class="text-[11px] text-slate-500">Abre la aplicación estándar de WhatsApp</span>
-                    </div>
-                    <span id="checkWaStandard" class="w-5 h-5 rounded-full border-2 flex items-center justify-center"></span>
-                </button>
-            </div>
-            <button onclick="closeSettingsModal()" class="w-full py-2.5 rounded-xl bg-[#1D4E5F] text-white text-xs font-bold">Listo</button>
         </div>
     </div>
 
@@ -545,7 +650,7 @@
         // 3. ESTADO GLOBAL DE LA APLICACIÓN
         // =========================================================================
         let clients = [];
-        let appSettings = { whatsappType: 'business' }; // Por defecto WhatsApp Business
+        let appSettings = { whatsappType: 'business', theme: 'light' }; // Por defecto WhatsApp Business y Modo Día
         let selectedClientId = null;
         let filterColorHex = 'ALL';
         let filterOnlyActive = false;
@@ -561,6 +666,7 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             loadSettings();
+            applyThemeClass();
             loadClients();
             initMap();
             renderColorFilterChips();
@@ -582,17 +688,38 @@
                 const raw = localStorage.getItem(SETTINGS_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    if (parsed && (parsed.whatsappType === 'business' || parsed.whatsappType === 'standard')) {
-                        appSettings.whatsappType = parsed.whatsappType;
+                    if (parsed) {
+                        if (parsed.whatsappType === 'business' || parsed.whatsappType === 'standard') {
+                            appSettings.whatsappType = parsed.whatsappType;
+                        }
+                        if (parsed.theme === 'light' || parsed.theme === 'night') {
+                            appSettings.theme = parsed.theme;
+                        }
                     }
                 }
-            } catch (e) { /* Mantener business por defecto */ }
+            } catch (e) { /* Mantener valores por defecto */ }
         }
 
         function saveSettings() {
             try {
                 localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings));
             } catch (e) {}
+        }
+
+        function applyThemeClass() {
+            if (appSettings.theme === 'night') {
+                document.body.classList.add('night-mode');
+            } else {
+                document.body.classList.remove('night-mode');
+            }
+        }
+
+        function setThemePreference(theme) {
+            appSettings.theme = theme;
+            saveSettings();
+            applyThemeClass();
+            updateSettingsUI();
+            showToast(theme === 'night' ? 'Modo Nocturno activado' : 'Modo Día activado');
         }
 
         function setWhatsappPreference(type) {
@@ -609,15 +736,23 @@
 
         function updateSettingsUI() {
             const isBiz = appSettings.whatsappType === 'business';
+            const isNight = appSettings.theme === 'night';
             const optBiz = document.getElementById('optWaBusiness');
             const optStd = document.getElementById('optWaStandard');
             const chkBiz = document.getElementById('checkWaBusiness');
             const chkStd = document.getElementById('checkWaStandard');
+            const optLight = document.getElementById('optThemeLight');
+            const optNight = document.getElementById('optThemeNight');
             const footerLabel = document.getElementById('footerWaModeLabel');
 
+            if (optLight && optNight) {
+                optLight.className = `p-3 rounded-2xl border text-left transition ${!isNight ? 'border-[#C86D51] bg-orange-50/50 ring-1 ring-[#C86D51]' : 'border-slate-200 hover:bg-slate-50'}`;
+                optNight.className = `p-3 rounded-2xl border text-left transition ${isNight ? 'border-[#C86D51] bg-[#263744] ring-1 ring-[#C86D51]' : 'border-slate-200 hover:bg-slate-50'}`;
+            }
+
             if (optBiz && optStd) {
-                optBiz.className = `w-full p-3.5 rounded-2xl border text-left flex items-center justify-between transition ${isBiz ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600' : 'border-slate-200 hover:bg-slate-50'}`;
-                optStd.className = `w-full p-3.5 rounded-2xl border text-left flex items-center justify-between transition ${!isBiz ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600' : 'border-slate-200 hover:bg-slate-50'}`;
+                optBiz.className = `w-full p-3 rounded-2xl border text-left flex items-center justify-between transition ${isBiz ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600' : 'border-slate-200 hover:bg-slate-50'}`;
+                optStd.className = `w-full p-3 rounded-2xl border text-left flex items-center justify-between transition ${!isBiz ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600' : 'border-slate-200 hover:bg-slate-50'}`;
 
                 chkBiz.className = `w-5 h-5 rounded-full border-2 flex items-center justify-center ${isBiz ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300'}`;
                 chkBiz.innerHTML = isBiz ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : '';
