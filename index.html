@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RutaCargo — Logística y Prioridades de Entrega</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet.js v1.9.4 desde cdnjs (100% libre y gratuito) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+    <!-- Fuente Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #E5E9EC;
+            color: #0F172A;
+            overscroll-behavior-y: none;
+        }
+
+        /* Mapa anclado a pantalla completa con dimensiones garantizadas */
+        #map {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            background: #E5E9EC;
+        }
+
+        /* Paneles glassmorphic modernos flotando sobre el mapa */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.78);
+            box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+        }
+
+        /* Marcadores SVG modernos de gota/bandera */
+        .rutacargo-pin-icon {
+            background: transparent !important;
+            border: none !important;
+        }
+
+        .pin-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-origin: bottom center;
+        }
+
+        .pin-wrapper:hover,
+        .pin-wrapper.is-selected {
+            transform: scale(1.13) translateY(-3px);
+            z-index: 1000 !important;
+        }
+
+        .pin-pill {
+            background: rgba(255, 255, 255, 0.97);
+            color: #0F172A;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 9999px;
+            white-space: nowrap;
+            max-width: 165px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+            border: 1.5px solid var(--pin-color, #1B4965);
+            margin-bottom: 3px;
+            letter-spacing: -0.01em;
+        }
+
+        .pin-wrapper.is-selected .pin-pill {
+            background: var(--pin-color, #1B4965);
+            color: #FFFFFF;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+        }
+
+        .pin-svg-drop {
+            filter: drop-shadow(0 6px 8px rgba(15, 23, 42, 0.30));
+        }
+
+        /* Cursor de modo marcado en mapa */
+        .map-crosshair-mode {
+            cursor: crosshair !important;
+        }
+
+        /* Controles de zoom Leaflet estilizados */
+        .leaflet-control-zoom {
+            border: none !important;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14) !important;
+            border-radius: 14px !important;
+            overflow: hidden;
+            margin-top: 76px !important;
+            margin-left: 14px !important;
+        }
+        .leaflet-control-zoom a {
+            background: rgba(255, 255, 255, 0.94) !important;
+            backdrop-filter: blur(10px);
+            color: #1E293B !important;
+            width: 38px !important;
+            height: 38px !important;
+            line-height: 38px !important;
+            font-weight: 700 !important;
+            border-bottom: 1px solid #E2E8F0 !important;
+        }
+        .leaflet-control-attribution {
+            background: rgba(255, 255, 255, 0.80) !important;
+            backdrop-filter: blur(6px);
+            border-radius: 8px 0 0 0;
+            font-size: 10px !important;
+            padding: 2px 6px !important;
+        }
+
+        /* Scrollbars discretos */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .thin-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .thin-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .thin-scroll::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+
+        .pb-safe {
+            padding-bottom: calc(0.65rem + var(--safe-bottom));
+        }
+    </style>
+</head>
+<body class="select-none sm:select-auto">
+
+    <!-- ===================================================================== -->
+    <!-- LIENZO DEL MAPA A PANTALLA COMPLETA (Z-INDEX 1)                       -->
+    <!-- ===================================================================== -->
+    <div id="map"></div>
+
+    <!-- ===================================================================== -->
+    <!-- BARRA FLOTANTE SUPERIOR DEL MAPA (Z-INDEX 1000)                       -->
+    <!-- ===================================================================== -->
+    <div id="topFloatingBar" class="fixed top-3.5 left-3.5 right-3.5 lg:left-[432px] z-[1000] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        
+        <!-- Identidad de marca en móvil -->
+        <div class="lg:hidden glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto">
+            <div class="w-8 h-8 rounded-xl bg-[#1D4E5F] text-white flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+            </div>
+            <div>
+                <span class="font-extrabold text-sm text-slate-900 tracking-tight block leading-none">RutaCargo</span>
+                <span id="mobileActiveCounterText" class="text-[10px] font-semibold text-slate-500 mt-0.5 block">0 activos hoy</span>
+            </div>
+        </div>
+
+        <!-- Buscador rápido flotante por N° de Cliente (ID) / Nombre en el Mapa -->
+        <div class="relative flex-1 min-w-[210px] max-w-xs pointer-events-auto order-3 sm:order-2">
+            <div class="glass-panel rounded-2xl flex items-center px-3 py-2 gap-2">
+                <svg class="w-4 h-4 text-[#1D4E5F] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input 
+                    type="text" 
+                    id="mapQuickSearchInput" 
+                    oninput="handleMapQuickSearch()"
+                    onfocus="handleMapQuickSearch()"
+                    placeholder="Buscar N° ID, cliente o tel..." 
+                    class="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none"
+                >
+                <button id="clearMapQuickSearchBtn" onclick="clearMapQuickSearch()" class="hidden text-slate-400 hover:text-slate-600">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <!-- Desplegable de resultados rápidos en mapa -->
+            <div id="mapQuickSearchResults" class="hidden absolute left-0 right-0 mt-1.5 glass-panel rounded-2xl shadow-2xl divide-y divide-slate-200/70 max-h-64 overflow-y-auto z-[1250]"></div>
+        </div>
+
+        <!-- Controles derechos flotantes -->
+        <div class="flex items-center gap-2 ml-auto pointer-events-auto order-2 sm:order-3">
+            <!-- Botón "+ Marcar en mapa" -->
+            <button id="pinModeBtn" onclick="toggleMapPinMode()" class="glass-panel hover:bg-white active:scale-95 text-slate-800 px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition">
+                <svg class="w-4 h-4 text-[#722F37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span class="hidden sm:inline">+ Marcar en mapa</span>
+                <span class="sm:hidden">+ Marcar</span>
+            </button>
+
+            <!-- Selector de estilo de mapa Esri ArcGIS (Calles / Híbrido / Rutas / Claro) -->
+            <button onclick="cycleTileLayer()" class="glass-panel hover:bg-white active:scale-95 text-slate-800 px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition" title="Cambiar estilo de mapa">
+                <svg class="w-4 h-4 text-[#1D4E5F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                <span id="layerNameLabel">Calles</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- BANNER ACTIVO AL TOCAR "+ MARCAR EN MAPA" -->
+    <div id="pinModeBanner" class="hidden fixed top-20 left-1/2 lg:left-[calc(50%+208px)] -translate-x-1/2 z-[1050] bg-[#1B4965] text-white px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-3 text-xs font-semibold">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+        <span>Tocá cualquier punto del mapa para ubicar el cliente</span>
+        <button onclick="toggleMapPinMode(false)" class="bg-white/20 hover:bg-white/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">Cancelar</button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SIDEBAR FLOTANTE DE CLIENTES (A-Z) EN PC / PESTAÑA EN MÓVIL (Z-1100)  -->
+    <!-- ===================================================================== -->
+    <aside id="clientsSidebar" class="hidden lg:flex flex-col fixed lg:top-3.5 lg:left-3.5 lg:bottom-3.5 inset-0 lg:inset-auto w-full lg:w-[404px] glass-panel lg:rounded-2xl z-[1100] overflow-hidden">
+        
+        <!-- Cabecera del Panel -->
+        <div class="px-4 pt-4 pb-3 border-b border-slate-200/70 bg-white/65 shrink-0">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-[#1B4965] text-white flex items-center justify-center shadow-xs">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-base text-slate-900 tracking-tight leading-none">RutaCargo</h1>
+                        <p class="text-[11px] text-slate-500 font-medium mt-1">Directorio permanente A–Z</p>
+                    </div>
+                </div>
+
+                <button onclick="openFormModal()" class="bg-[#1B4965] hover:bg-[#14374D] active:scale-95 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-xs flex items-center gap-1.5 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span>Nuevo Cliente</span>
+                </button>
+            </div>
+
+            <!-- Buscador de clientes -->
+            <div class="relative mb-2.5">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input 
+                    type="text" 
+                    id="directorySearchInput" 
+                    oninput="renderDirectory()"
+                    placeholder="Buscar por N° ID, nombre, calle o teléfono..." 
+                    class="w-full pl-10 pr-8 py-2.5 bg-slate-100/90 border border-slate-200/80 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#1D4E5F] transition"
+                >
+                <button id="clearDirSearchBtn" onclick="clearDirectorySearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <!-- Chips horizontales de filtro por color -->
+            <div id="colorFilterChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1.5">
+                <!-- Generado dinámicamente -->
+            </div>
+
+            <!-- Filtros rápidos Todos / Ninguno -->
+            <div class="flex items-center justify-between pt-2 mt-1 border-t border-slate-200/60 text-[11px]">
+                <div class="inline-flex bg-slate-100 p-0.5 rounded-lg">
+                    <button id="filterModeAllBtn" onclick="setOnlyActiveFilter(false)" class="px-2.5 py-1 rounded-md font-bold transition bg-white text-slate-800 shadow-2xs">Todos</button>
+                    <button id="filterModeActiveBtn" onclick="setOnlyActiveFilter(true)" class="px-2.5 py-1 rounded-md font-semibold transition text-slate-500 hover:text-slate-800">Solo en mapa</button>
+                </div>
+
+                <div class="flex items-center gap-2 font-semibold">
+                    <button onclick="setAllClientsActive(true)" class="text-[#1B4965] hover:underline">Todos</button>
+                    <span class="text-slate-300">·</span>
+                    <button onclick="setAllClientsActive(false)" class="text-slate-500 hover:underline">Ninguno</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lista alfabética desplazable (A-Z) -->
+        <div id="directoryScrollList" class="flex-1 overflow-y-auto thin-scroll px-3 py-2 space-y-2 pb-24 lg:pb-4">
+            <!-- Generado dinámicamente -->
+        </div>
+
+        <!-- Pie del panel: Contador y Exportar / Importar JSON -->
+        <div class="px-4 py-3 bg-white/85 border-t border-slate-200/70 shrink-0 pb-20 lg:pb-3">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 mb-2">
+                <span>Mostrando en mapa: <strong id="footerActiveCount" class="text-slate-900">0</strong> de <strong id="footerTotalCount" class="text-slate-900">0</strong></span>
+                <span class="text-emerald-700 font-semibold flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Guardado local
+                </span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="exportClientsJSON()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-98 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                    <svg class="w-3.5 h-3.5 text-[#1B4965]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Exportar</span>
+                </button>
+                <label class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-98 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                    <svg class="w-3.5 h-3.5 text-[#2A7B7B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <span>Importar</span>
+                    <input type="file" accept=".json" onchange="importClientsJSON(event)" class="hidden">
+                </label>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- BOTONES FLOTANTES INFERIORES DERECHOS DEL MAPA (GPS + VER TODOS)      -->
+    <!-- ===================================================================== -->
+    <div class="fixed bottom-24 lg:bottom-6 right-4 z-[1000] flex flex-col gap-2.5">
+        <button onclick="locateTruckGPS()" title="Mi Ubicación GPS" class="glass-panel hover:bg-white active:scale-95 text-slate-800 px-3.5 h-11 rounded-2xl flex items-center justify-center gap-2 text-xs font-bold transition">
+            <svg class="w-4 h-4 text-[#1B4965]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+            <span class="hidden sm:inline">Mi Ubicación</span>
+        </button>
+        <button onclick="fitAllActiveFlags()" title="Encuadrar todas las banderas activas" class="glass-panel hover:bg-white active:scale-95 text-slate-800 px-3.5 h-11 rounded-2xl flex items-center justify-center gap-2 text-xs font-bold transition">
+            <svg class="w-4 h-4 text-[#4B5D44]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            <span class="hidden sm:inline">Ver Banderas</span>
+        </button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- BARRA DE NAVEGACIÓN INFERIOR PARA IPHONE 12 PRO / MÓVIL (Z-INDEX 1200)-->
+    <!-- ===================================================================== -->
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 glass-panel border-t border-slate-200/80 px-3 pt-2 pb-safe z-[1200] flex items-center justify-around gap-2">
+        <button id="navBtnMap" onclick="switchMobileView('map')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition bg-[#1B4965] text-white shadow-xs">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+            <span>Mapa</span>
+        </button>
+
+        <button id="navBtnClients" onclick="switchMobileView('clients')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+            <span>Clientes (A-Z)</span>
+            <span id="navClientsBadge" class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+
+        <button onclick="openFormModal()" class="py-2 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-slate-900 text-white active:scale-95 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Nuevo</span>
+        </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- TARJETA FLOTANTE DE ACCIÓN AL TOCAR UNA BANDERA EN EL MAPA (Z-1150)   -->
+    <!-- ===================================================================== -->
+    <div id="actionCardOverlay" class="hidden fixed inset-x-3 bottom-20 lg:bottom-6 lg:left-[432px] lg:right-auto lg:w-[400px] z-[1150] transition-all duration-200">
+        <div id="actionCardContent" class="glass-panel rounded-2xl p-4 shadow-2xl border border-white">
+            <!-- Rellenado dinámicamente -->
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL FORMULARIO: AGREGAR / EDITAR CLIENTE (Z-INDEX 1300)             -->
+    <!-- ===================================================================== -->
+    <div id="formModal" class="hidden fixed inset-0 bg-slate-900/45 backdrop-blur-xs z-[1300] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92dvh] flex flex-col">
+            
+            <!-- Cabecera Modal -->
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span id="formHeaderColorDot" class="w-3.5 h-3.5 rounded-full bg-[#4B5D44]"></span>
+                    <h2 id="formModalTitle" class="font-extrabold text-base text-slate-900">Nuevo Cliente</h2>
+                </div>
+                <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <!-- Cuerpo del Formulario -->
+            <div class="p-5 overflow-y-auto thin-scroll space-y-4">
+                <input type="hidden" id="fieldInternalId">
+                <input type="hidden" id="fieldLat">
+                <input type="hidden" id="fieldLng">
+
+                <!-- Fila N° Cliente (ID) + Nombre -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="col-span-1">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">N° Cliente (ID)</label>
+                        <input 
+                            type="text" 
+                            id="fieldClientCode" 
+                            placeholder="Ej: 101" 
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-extrabold text-[#1D4E5F] focus:outline-none focus:bg-white focus:border-[#1D4E5F] transition"
+                        >
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del Cliente *</label>
+                        <input 
+                            type="text" 
+                            id="fieldName" 
+                            placeholder="Ej: Depósito Central" 
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#1D4E5F] transition"
+                        >
+                    </div>
+                </div>
+
+                <!-- Teléfono -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Teléfono / WhatsApp</label>
+                    <input 
+                        type="tel" 
+                        id="fieldPhone" 
+                        placeholder="Ej: +55 48 99999-0000" 
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-[#1D4E5F] transition"
+                    >
+                </div>
+
+                <!-- Dirección + Geocodificación inteligente -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Dirección, Ciudad o Link de Google Maps</label>
+                    <div class="flex gap-2">
+                        <input 
+                            type="text" 
+                            id="fieldAddress" 
+                            placeholder="Ej: Estrada Motucas 3122, Joinville" 
+                            class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-[#1B4965] transition"
+                        >
+                        <button type="button" id="geocodeBtn" onclick="searchAddressNominatim()" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold shrink-0 flex items-center gap-1.5 transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <span>Buscar</span>
+                        </button>
+                    </div>
+
+                    <!-- Resultados Nominatim -->
+                    <div id="geocodeResultsBox" class="hidden mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg divide-y divide-slate-100 max-h-40 overflow-y-auto"></div>
+
+                    <!-- Estado de coordenadas -->
+                    <p id="coordsStatusLine" class="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                        <span>Buscá la dirección o usá "+ Marcar en mapa".</span>
+                    </p>
+                </div>
+
+                <!-- Selector Visual de los 8 Colores Elegantes -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-2">Color de Bandera</label>
+                    <div id="formColorSwatches" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <!-- Generado por JS -->
+                    </div>
+                </div>
+
+                <!-- Notas para camión -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Notas de descarga para camión</label>
+                    <textarea 
+                        id="fieldNotes" 
+                        rows="2" 
+                        placeholder="Ej: Entrar marcha atrás por portón lateral. Descarga con autoelevador de 8 a 16 hs." 
+                        class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-[#1B4965] transition"
+                    ></textarea>
+                </div>
+
+                <!-- Toggle Mostrar en mapa -->
+                <label class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200/80 cursor-pointer">
+                    <div>
+                        <span class="text-xs font-bold text-slate-800 block">Mostrar en el mapa hoy</span>
+                        <span class="text-[11px] text-slate-500">Dejalo activo para verlo entre tus entregas actuales</span>
+                    </div>
+                    <input type="checkbox" id="fieldActive" checked class="w-5 h-5 accent-[#1D4E5F] rounded cursor-pointer">
+                </label>
+            </div>
+
+            <!-- Pie del Modal -->
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between gap-2 shrink-0 pb-safe">
+                <button id="formDeleteBtn" type="button" onclick="deleteClientFromModal()" class="hidden text-rose-700 hover:bg-rose-50 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    <span>Eliminar</span>
+                </button>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button type="button" onclick="closeFormModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/70 transition">Cancelar</button>
+                    <button type="button" onclick="saveClientForm()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#1B4965] hover:bg-[#14374D] active:scale-95 text-white shadow-xs transition">Guardar Cliente</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TOAST DE NOTIFICACIÓN (Z-INDEX 1400)                                  -->
+    <!-- ===================================================================== -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[1400] pointer-events-none opacity-0 -translate-y-2 transition-all duration-200">
+        <div class="bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="toastMessage">Listo</span>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. PALETA EXACTA DE 8 COLORES SUAVES Y ELEGANTES
+        // =========================================================================
+        const PALETTE = [
+            { id: 'militar',   name: 'Verde Militar', hex: '#556B2F' },
+            { id: 'vino',      name: 'Color Vino',    hex: '#722F37' },
+            { id: 'turquesa',  name: 'Turquesa',      hex: '#2A9D8F' },
+            { id: 'petroleo',  name: 'Azul Petróleo', hex: '#1D4E5F' },
+            { id: 'terracota', name: 'Terracota',     hex: '#B55D4C' },
+            { id: 'mostaza',   name: 'Mostaza Suave', hex: '#C59B27' },
+            { id: 'ciruela',   name: 'Ciruela',       hex: '#6D435A' },
+            { id: 'pizarra',   name: 'Gris Pizarra',  hex: '#4A5568' }
+        ];
+
+        const STORAGE_KEY = 'rutacargo_clients_v5';
+        const LEGACY_KEYS = ['rutacargo_clients_v4', 'rutacargo_clients_v3'];
+        const INITIAL_COORDS = [-27.2414, -48.6336]; // Tijucas, Santa Catarina, Brasil
+
+        // =========================================================================
+        // 2. LOS 4 MODOS DE MAPA EXCLUSIVAMENTE EN ESRI ARCGIS (SIN BLOQUEOS NI KEY)
+        // =========================================================================
+        const ESRI_MAP_MODES = [
+            {
+                name: 'Calles',
+                urls: [
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'
+                ],
+                attribution: '&copy; Esri, HERE, Garmin, OpenStreetMap'
+            },
+            {
+                name: 'Híbrido',
+                urls: [
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'
+                ],
+                attribution: '&copy; Esri, Maxar, Earthstar Geographics'
+            },
+            {
+                name: 'Rutas',
+                urls: [
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'
+                ],
+                attribution: '&copy; Esri, HERE, Garmin, OpenStreetMap'
+            },
+            {
+                name: 'Claro',
+                urls: [
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+                    'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}'
+                ],
+                attribution: '&copy; Esri, HERE, Garmin, OpenStreetMap'
+            }
+        ];
+
+        // =========================================================================
+        // 3. ESTADO GLOBAL DE LA APLICACIÓN
+        // =========================================================================
+        let clients = [];
+        let selectedClientId = null;
+        let filterColorHex = 'ALL';
+        let filterOnlyActive = false;
+        let formChosenColor = PALETTE[0].hex;
+        let isMapPinMode = false;
+
+        let map = null;
+        let activeBaseLayerGroup = null;
+        let currentLayerIdx = 0;
+        let markersLayerGroup = null;
+        let truckGpsMarker = null;
+        let isOfflineCanvasMode = false;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadClients();
+            initMap();
+            renderColorFilterChips();
+            renderFormColorSwatches();
+            refreshAll();
+
+            // Cerrar desplegable rápido si se toca fuera
+            document.addEventListener('click', (e) => {
+                const searchInput = document.getElementById('mapQuickSearchInput');
+                const resultsBox = document.getElementById('mapQuickSearchResults');
+                if (searchInput && resultsBox && !searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
+                    resultsBox.classList.add('hidden');
+                }
+            });
+        });
+
+        function loadClients() {
+            try {
+                let raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    for (const legacyKey of LEGACY_KEYS) {
+                        const legacyData = localStorage.getItem(legacyKey);
+                        if (legacyData) {
+                            raw = legacyData;
+                            localStorage.setItem(STORAGE_KEY, legacyData);
+                            break;
+                        }
+                    }
+                }
+
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        clients = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error('Error leyendo almacenamiento local:', e);
+            }
+
+            // Datos iniciales de demostración en Tijucas, SC
+            clients = [
+                {
+                    id: 'cli-demo-1',
+                    clientCode: '101',
+                    name: 'Centro Logístico Norte',
+                    phone: '+55 48 99123-4501',
+                    address: 'Av. Marginal Oeste 1450, Tijucas',
+                    lat: -27.2345,
+                    lng: -48.6380,
+                    color: '#1D4E5F',
+                    notes: 'Ingresar por portón 2. Descarga con autoelevador de 07:30 a 16:00 hs.',
+                    active: true
+                },
+                {
+                    id: 'cli-demo-2',
+                    clientCode: '102',
+                    name: 'Corralón Materiales del Sur',
+                    phone: '+55 48 99123-4502',
+                    address: 'Rua XV de Novembro 890, Tijucas',
+                    lat: -27.2455,
+                    lng: -48.6295,
+                    color: '#556B2F',
+                    notes: 'Calle angosta, entrar marcha atrás desde la esquina. Preguntar por Carlos.',
+                    active: true
+                },
+                {
+                    id: 'cli-demo-3',
+                    clientCode: '103',
+                    name: 'Depósito Cerámicas Santa Rita',
+                    phone: '+55 48 99123-4503',
+                    address: 'Rodovia BR-101 Km 164, Tijucas',
+                    lat: -27.2510,
+                    lng: -48.6450,
+                    color: '#722F37',
+                    notes: 'Prioridad alta. Dársena cubierta, altura máxima 4.30m.',
+                    active: true
+                },
+                {
+                    id: 'cli-demo-4',
+                    clientCode: '104',
+                    name: 'Mayorista El Puerto',
+                    phone: '+55 48 99123-4504',
+                    address: 'Av. Bayer Filho 410, Tijucas',
+                    lat: -27.2390,
+                    lng: -48.6210,
+                    color: '#2A9D8F',
+                    notes: 'Llamar 15 minutos antes para liberar playa de descarga.',
+                    active: false
+                }
+            ];
+            saveClients();
+        }
+
+        function saveClients() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
+            } catch (e) {
+                showToast('Error al guardar en memoria local');
+            }
+        }
+
+        // =========================================================================
+        // 4. INICIALIZACIÓN DEL MAPA LEAFLET CON SERVIDORES ESRI ARCGIS
+        // =========================================================================
+        function initMap() {
+            const mapContainer = document.getElementById('map');
+
+            if (typeof L === 'undefined') {
+                isOfflineCanvasMode = true;
+                initOfflineCanvasFallback(mapContainer);
+                return;
+            }
+
+            map = L.map('map', {
+                zoomControl: true,
+                attributionControl: true
+            }).setView(INITIAL_COORDS, 13);
+
+            activeBaseLayerGroup = L.layerGroup().addTo(map);
+            setTileLayer(0); // 'Calles' por defecto
+
+            markersLayerGroup = L.layerGroup().addTo(map);
+
+            map.on('click', async (e) => {
+                if (isMapPinMode) {
+                    const { lat, lng } = e.latlng;
+                    toggleMapPinMode(false);
+                    await openFormWithMapCoords(lat, lng);
+                } else {
+                    closeActionCard();
+                }
+            });
+
+            map.invalidateSize();
+            setTimeout(() => { if (map) map.invalidateSize(); }, 200);
+            setTimeout(() => { if (map) map.invalidateSize(); }, 800);
+
+            if (typeof ResizeObserver !== 'undefined') {
+                const ro = new ResizeObserver(() => {
+                    if (map) map.invalidateSize();
+                });
+                ro.observe(mapContainer);
+            }
+        }
+
+        function setTileLayer(index) {
+            if (!map || !activeBaseLayerGroup) return;
+            activeBaseLayerGroup.clearLayers();
+
+            currentLayerIdx = index;
+            const modeCfg = ESRI_MAP_MODES[index];
+
+            modeCfg.urls.forEach((tileUrl, layerOrder) => {
+                L.tileLayer(tileUrl, {
+                    attribution: layerOrder === 0 ? modeCfg.attribution : '',
+                    maxZoom: 19,
+                    zIndex: layerOrder + 1
+                }).addTo(activeBaseLayerGroup);
+            });
+
+            document.getElementById('layerNameLabel').textContent = modeCfg.name;
+        }
+
+        function cycleTileLayer() {
+            if (isOfflineCanvasMode) {
+                showToast('Modo sin conexión activo');
+                return;
+            }
+            const nextIdx = (currentLayerIdx + 1) % ESRI_MAP_MODES.length;
+            setTileLayer(nextIdx);
+            showToast(`Mapa: ${ESRI_MAP_MODES[nextIdx].name}`);
+        }
+
+        // Respaldo HTML5 Canvas SOLO si typeof L === 'undefined' (sin red para CDN)
+        let offlineState = {
+            centerLat: INITIAL_COORDS[0],
+            centerLng: INITIAL_COORDS[1],
+            zoom: 13
+        };
+
+        function initOfflineCanvasFallback(container) {
+            container.innerHTML = `<canvas id="offlineMapCanvas" class="w-full h-full block"></canvas>`;
+            const canvas = document.getElementById('offlineMapCanvas');
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                renderOfflineCanvas();
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            canvas.addEventListener('click', async (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clickX = e.clientX - rect.left;
+                const clickY = e.clientY - rect.top;
+                const scale = Math.pow(2, offlineState.zoom) * 18;
+
+                if (isMapPinMode) {
+                    const lng = offlineState.centerLng + (clickX - canvas.width / 2) / scale;
+                    const lat = offlineState.centerLat - (clickY - canvas.height / 2) / scale;
+                    toggleMapPinMode(false);
+                    await openFormWithMapCoords(lat, lng);
+                    return;
+                }
+
+                const active = clients.filter(c => c.active);
+                for (let i = active.length - 1; i >= 0; i--) {
+                    const c = active[i];
+                    const px = canvas.width / 2 + (c.lng - offlineState.centerLng) * scale;
+                    const py = canvas.height / 2 - (c.lat - offlineState.centerLat) * scale;
+                    if (Math.hypot(clickX - px, clickY - (py - 16)) < 26) {
+                        selectClientOnMap(c.id);
+                        return;
+                    }
+                }
+                closeActionCard();
+            });
+        }
+
+        function renderOfflineCanvas() {
+            const canvas = document.getElementById('offlineMapCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.fillStyle = '#E5E9EC';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = '#D5DCE2';
+            ctx.lineWidth = 1;
+            const step = 64;
+            for (let x = 0; x < w; x += step) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y < h; y += step) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            const scale = Math.pow(2, offlineState.zoom) * 18;
+            const active = clients.filter(c => c.active);
+
+            active.forEach(c => {
+                const px = w / 2 + (c.lng - offlineState.centerLng) * scale;
+                const py = h / 2 - (c.lat - offlineState.centerLat) * scale;
+
+                ctx.beginPath();
+                ctx.arc(px, py - 18, 12, 0, Math.PI * 2);
+                ctx.fillStyle = c.color;
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.stroke();
+
+                ctx.font = 'bold 11px Inter, sans-serif';
+                const textW = ctx.measureText(c.name).width;
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(px - textW / 2 - 6, py - 48, textW + 12, 18);
+                ctx.fillStyle = '#0F172A';
+                ctx.fillText(c.name, px - textW / 2, py - 35);
+            });
+        }
+
+        // =========================================================================
+        // 5. MARCADORES SVG MODERNOS EN EL MAPA (ARRASTRABLES AL SELECCIONAR)
+        // =========================================================================
+        function buildCustomMarkerSVG(hexColor) {
+            return `
+                <svg class="pin-svg-drop" width="38" height="46" viewBox="0 0 38 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M19 2C10.1634 2 3 9.16344 3 18C3 28.5 19 43 19 43C19 43 35 28.5 35 18C35 9.16344 27.8366 2 19 2Z" fill="${hexColor}" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+                    <circle cx="19" cy="17.5" r="9.5" fill="#FFFFFF"/>
+                    <path d="M16 13.5V22.5M16 13.5H22.2L20.8 15.8L22.2 18.1H16" stroke="${hexColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            `;
+        }
+
+        function renderMapMarkers() {
+            if (isOfflineCanvasMode) {
+                renderOfflineCanvas();
+                return;
+            }
+            if (!markersLayerGroup) return;
+
+            markersLayerGroup.clearLayers();
+            const activeClients = clients.filter(c => c.active);
+
+            activeClients.forEach(client => {
+                const isSelected = client.id === selectedClientId;
+                const codeBadge = client.clientCode ? `#${escapeHtml(client.clientCode)} · ` : '';
+                const html = `
+                    <div class="pin-wrapper ${isSelected ? 'is-selected' : ''}" style="--pin-color: ${client.color};">
+                        <div class="pin-pill">${codeBadge}${escapeHtml(client.name)}</div>
+                        ${buildCustomMarkerSVG(client.color)}
+                    </div>
+                `;
+
+                const icon = L.divIcon({
+                    className: 'rutacargo-pin-icon',
+                    html: html,
+                    iconSize: [175, 72],
+                    iconAnchor: [87.5, 70]
+                });
+
+                const marker = L.marker([client.lat, client.lng], {
+                    icon: icon,
+                    draggable: isSelected,
+                    zIndexOffset: isSelected ? 1000 : 0
+                });
+
+                marker.on('click', (e) => {
+                    L.DomEvent.stopPropagation(e);
+                    selectClientOnMap(client.id);
+                });
+
+                marker.on('dragend', (e) => {
+                    const newPos = e.target.getLatLng();
+                    client.lat = newPos.lat;
+                    client.lng = newPos.lng;
+                    saveClients();
+                    openActionCard(client);
+                    showToast('Ubicación exacta ajustada');
+                });
+
+                markersLayerGroup.addLayer(marker);
+            });
+        }
+
+        function selectClientOnMap(id) {
+            const client = clients.find(c => c.id === id);
+            if (!client) return;
+
+            selectedClientId = id;
+            renderMapMarkers();
+
+            if (isOfflineCanvasMode) {
+                offlineState.centerLat = client.lat;
+                offlineState.centerLng = client.lng;
+                renderOfflineCanvas();
+            } else if (map) {
+                const targetZoom = Math.max(map.getZoom(), 15);
+                map.flyTo([client.lat, client.lng], targetZoom, { duration: 0.45 });
+            }
+
+            openActionCard(client);
+        }
+
+        function fitAllActiveFlags() {
+            const active = clients.filter(c => c.active);
+            if (active.length === 0) {
+                showToast('No hay banderas activas en el mapa');
+                return;
+            }
+            if (isOfflineCanvasMode) {
+                offlineState.centerLat = active[0].lat;
+                offlineState.centerLng = active[0].lng;
+                renderOfflineCanvas();
+                return;
+            }
+            const bounds = L.latLngBounds(active.map(c => [c.lat, c.lng]));
+            map.fitBounds(bounds, { padding: [70, 70], maxZoom: 15 });
+        }
+
+        function locateTruckGPS() {
+            if (!navigator.geolocation) {
+                showToast('Tu dispositivo no soporta GPS');
+                return;
+            }
+            showToast('Obteniendo ubicación GPS...');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const { latitude, longitude } = pos.coords;
+                    if (isOfflineCanvasMode) {
+                        offlineState.centerLat = latitude;
+                        offlineState.centerLng = longitude;
+                        renderOfflineCanvas();
+                        return;
+                    }
+                    map.flyTo([latitude, longitude], 15);
+
+                    if (truckGpsMarker) {
+                        truckGpsMarker.setLatLng([latitude, longitude]);
+                    } else {
+                        const gpsIcon = L.divIcon({
+                            className: 'rutacargo-pin-icon',
+                            html: `<div class="w-5 h-5 rounded-full bg-blue-600 border-[3px] border-white shadow-lg ring-4 ring-blue-500/30"></div>`,
+                            iconSize: [20, 20],
+                            iconAnchor: [10, 10]
+                        });
+                        truckGpsMarker = L.marker([latitude, longitude], { icon: gpsIcon }).addTo(map);
+                    }
+                },
+                () => showToast('Activá los permisos de ubicación en el navegador'),
+                { enableHighAccuracy: true, timeout: 8000 }
+            );
+        }
+
+        // =========================================================================
+        // 6. TARJETA FLOTANTE DE ACCIÓN AL TOCAR UNA BANDERA
+        // =========================================================================
+        function formatWhatsAppUrl(phone) {
+            if (!phone) return '';
+            const digits = String(phone).replace(/\D/g, '');
+            return digits ? `https://wa.me/${digits}` : '';
+        }
+
+        function formatTelUrl(phone) {
+            if (!phone) return '';
+            const cleaned = String(phone).replace(/[^\d+]/g, '');
+            return cleaned ? `tel:${cleaned}` : '';
+        }
+
+        function openActionCard(client) {
+            const overlay = document.getElementById('actionCardOverlay');
+            const content = document.getElementById('actionCardContent');
+
+            const colorPills = PALETTE.map(c => `
+                <button type="button" onclick="quickUpdateClientColor('${client.id}', '${c.hex}')" title="${c.name}"
+                    class="w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 active:scale-95 flex items-center justify-center ${client.color === c.hex ? 'border-slate-900 scale-110 shadow-xs' : 'border-white shadow-2xs'}"
+                    style="background-color: ${c.hex};">
+                    ${client.color === c.hex ? `<svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+                </button>
+            `).join('');
+
+            const telHref = formatTelUrl(client.phone);
+            const waHref = formatWhatsAppUrl(client.phone);
+
+            content.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                        <span class="w-4 h-4 rounded-full mt-1 shrink-0 border border-white shadow-xs" style="background-color: ${client.color};"></span>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${client.clientCode ? `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-slate-900 text-white">#${escapeHtml(client.clientCode)}</span>` : ''}
+                                <h3 class="font-extrabold text-sm sm:text-base text-slate-900 truncate">${escapeHtml(client.name)}</h3>
+                            </div>
+                            <p class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(client.address || 'Sin dirección especificada')}</p>
+                            ${client.phone ? `<p class="text-xs font-semibold text-slate-700 mt-0.5">${escapeHtml(client.phone)}</p>` : ''}
+                        </div>
+                    </div>
+                    <button onclick="closeActionCard()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+
+                ${client.phone ? `
+                    <div class="grid grid-cols-2 gap-2 mt-2.5">
+                        <a href="${telHref}" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                            <svg class="w-3.5 h-3.5 text-[#1D4E5F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                            <span>Llamar</span>
+                        </a>
+                        <a href="${waHref}" target="_blank" rel="noopener" class="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/70 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                            <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                            <span>WhatsApp</span>
+                        </a>
+                    </div>
+                ` : ''}
+
+                ${client.notes ? `
+                    <div class="mt-2.5 p-2.5 rounded-xl bg-amber-50/85 border border-amber-200/70 text-xs text-slate-800 flex items-start gap-2 leading-relaxed">
+                        <svg class="w-4 h-4 text-amber-700 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                        <span>${escapeHtml(client.notes)}</span>
+                    </div>
+                ` : ''}
+
+                <!-- Selector instantáneo de 8 colores -->
+                <div class="mt-3">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Cambiar color de prioridad</span>
+                    <div class="flex items-center justify-between gap-1">
+                        ${colorPills}
+                    </div>
+                </div>
+
+                <!-- Botones prominentes de navegación externa -->
+                <div class="grid grid-cols-2 gap-2.5 mt-3.5">
+                    <a href="https://www.google.com/maps/dir/?api=1&destination=${client.lat},${client.lng}" target="_blank" rel="noopener"
+                       class="bg-[#1D4E5F] hover:bg-[#153B48] active:scale-98 text-white font-bold text-xs py-3 px-3 rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span>Google Maps</span>
+                    </a>
+                    <a href="https://waze.com/ul?ll=${client.lat},${client.lng}&navigate=yes" target="_blank" rel="noopener"
+                       class="bg-[#2A9D8F] hover:bg-[#217E73] active:scale-98 text-white font-bold text-xs py-3 px-3 rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                        <span>Waze</span>
+                    </a>
+                </div>
+
+                <!-- Acciones secundarias -->
+                <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-200/70 text-[11px] font-bold">
+                    <button onclick="openEditModal('${client.id}')" class="text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                        <span>Editar ficha</span>
+                    </button>
+                    <span class="text-[10px] font-medium text-slate-400">Arrastrá el pin para ajustar</span>
+                    <button onclick="toggleClientVisibility('${client.id}', false)" class="text-rose-700 hover:text-rose-800 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                        <span>Ocultar</span>
+                    </button>
+                </div>
+            `;
+
+            overlay.classList.remove('hidden');
+        }
+
+        function closeActionCard() {
+            selectedClientId = null;
+            document.getElementById('actionCardOverlay').classList.add('hidden');
+            renderMapMarkers();
+        }
+
+        function quickUpdateClientColor(id, hex) {
+            const client = clients.find(c => c.id === id);
+            if (!client) return;
+            client.color = hex;
+            saveClients();
+            refreshAll();
+            openActionCard(client);
+            showToast('Color actualizado');
+        }
+
+        // =========================================================================
+        // 7. DIRECTORIO ALFABÉTICO A-Z, BÚSQUEDA POR ID Y FILTROS
+        // =========================================================================
+        function handleMapQuickSearch() {
+            const input = document.getElementById('mapQuickSearchInput');
+            const resultsBox = document.getElementById('mapQuickSearchResults');
+            const clearBtn = document.getElementById('clearMapQuickSearchBtn');
+            const query = input.value.trim().toLowerCase();
+
+            clearBtn.classList.toggle('hidden', query.length === 0);
+
+            if (!query) {
+                resultsBox.classList.add('hidden');
+                return;
+            }
+
+            const matches = clients.filter(c => {
+                const matchCode = c.clientCode && c.clientCode.toLowerCase().includes(query);
+                const matchName = c.name.toLowerCase().includes(query);
+                const matchAddr = c.address && c.address.toLowerCase().includes(query);
+                const matchPhone = c.phone && c.phone.toLowerCase().includes(query);
+                return matchCode || matchName || matchAddr || matchPhone;
+            }).slice(0, 8);
+
+            if (matches.length === 0) {
+                resultsBox.innerHTML = `<div class="p-3 text-xs text-slate-500 text-center">No se encontró ningún cliente con "${escapeHtml(input.value)}"</div>`;
+            } else {
+                resultsBox.innerHTML = matches.map(c => `
+                    <button type="button" onclick="activateAndCenterFromQuickSearch('${c.id}')" class="w-full text-left px-3.5 py-2.5 hover:bg-white/90 flex items-center justify-between gap-2 transition">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${c.color};"></span>
+                                ${c.clientCode ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-800 text-white">#${escapeHtml(c.clientCode)}</span>` : ''}
+                                <span class="font-bold text-xs text-slate-900 truncate">${escapeHtml(c.name)}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(c.address || 'Sin dirección')}</p>
+                        </div>
+                        <span class="shrink-0 text-[10px] font-extrabold px-2 py-1 rounded-lg ${c.active ? 'bg-emerald-100 text-emerald-800' : 'bg-[#1D4E5F] text-white'}">
+                            ${c.active ? 'Ver' : '+ Marcar'}
+                        </span>
+                    </button>
+                `).join('');
+            }
+
+            resultsBox.classList.remove('hidden');
+        }
+
+        function clearMapQuickSearch() {
+            const input = document.getElementById('mapQuickSearchInput');
+            input.value = '';
+            document.getElementById('clearMapQuickSearchBtn').classList.add('hidden');
+            document.getElementById('mapQuickSearchResults').classList.add('hidden');
+        }
+
+        function activateAndCenterFromQuickSearch(id) {
+            clearMapQuickSearch();
+            focusClient(id);
+        }
+
+        function renderColorFilterChips() {
+            const container = document.getElementById('colorFilterChips');
+            const allChip = `
+                <button onclick="setColorFilter('ALL')" 
+                    class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border transition ${filterColorHex === 'ALL' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                    Todos
+                </button>
+            `;
+
+            const chips = PALETTE.map(c => {
+                const active = filterColorHex === c.hex;
+                return `
+                    <button onclick="setColorFilter('${c.hex}')" 
+                        class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border flex items-center gap-1.5 transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${c.hex};"></span>
+                        <span>${c.name.split(' ')[0]}</span>
+                    </button>
+                `;
+            }).join('');
+
+            container.innerHTML = allChip + chips;
+        }
+
+        function setColorFilter(hex) {
+            filterColorHex = hex;
+            renderColorFilterChips();
+            renderDirectory();
+        }
+
+        function setOnlyActiveFilter(onlyActive) {
+            filterOnlyActive = onlyActive;
+            const btnAll = document.getElementById('filterModeAllBtn');
+            const btnAct = document.getElementById('filterModeActiveBtn');
+
+            if (onlyActive) {
+                btnAct.className = 'px-2.5 py-1 rounded-md font-bold transition bg-white text-slate-800 shadow-2xs';
+                btnAll.className = 'px-2.5 py-1 rounded-md font-semibold transition text-slate-500 hover:text-slate-800';
+            } else {
+                btnAll.className = 'px-2.5 py-1 rounded-md font-bold transition bg-white text-slate-800 shadow-2xs';
+                btnAct.className = 'px-2.5 py-1 rounded-md font-semibold transition text-slate-500 hover:text-slate-800';
+            }
+            renderDirectory();
+        }
+
+        function clearDirectorySearch() {
+            const input = document.getElementById('directorySearchInput');
+            input.value = '';
+            document.getElementById('clearDirSearchBtn').classList.add('hidden');
+            renderDirectory();
+        }
+
+        function renderDirectory() {
+            const container = document.getElementById('directoryScrollList');
+            const query = document.getElementById('directorySearchInput').value.trim().toLowerCase();
+
+            document.getElementById('clearDirSearchBtn').classList.toggle('hidden', query.length === 0);
+
+            const sorted = [...clients].sort((a, b) =>
+                a.name.localeCompare(b.name, 'es', { sensitivity: 'base' })
+            );
+
+            const filtered = sorted.filter(c => {
+                if (filterOnlyActive && !c.active) return false;
+                if (filterColorHex !== 'ALL' && c.color !== filterColorHex) return false;
+                if (query) {
+                    const matchCode = c.clientCode && c.clientCode.toLowerCase().includes(query);
+                    const matchName = c.name.toLowerCase().includes(query);
+                    const matchAddr = c.address && c.address.toLowerCase().includes(query);
+                    const matchPhone = c.phone && c.phone.toLowerCase().includes(query);
+                    const matchNote = c.notes && c.notes.toLowerCase().includes(query);
+                    return matchCode || matchName || matchAddr || matchPhone || matchNote;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 px-4">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">No hay clientes que coincidan</p>
+                        <p class="text-xs text-slate-400 mt-1">Probá limpiar los filtros o agregá un cliente nuevo.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let lastLetter = '';
+            container.innerHTML = filtered.map(client => {
+                const letter = client.name.trim().charAt(0).toUpperCase() || '#';
+                let stickyDivider = '';
+                if (letter !== lastLetter) {
+                    lastLetter = letter;
+                    stickyDivider = `
+                        <div class="sticky top-0 z-10 py-1 px-1 bg-[#F4F6F9]/95 backdrop-blur-xs flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-[#1B4965]/10 text-[#1B4965] font-extrabold text-xs flex items-center justify-center">${lastLetter}</span>
+                            <div class="h-px bg-slate-200/80 flex-1"></div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    ${stickyDivider}
+                    <div class="bg-white rounded-2xl border ${client.active ? 'border-slate-200/90 shadow-2xs' : 'border-slate-200/60 opacity-75'} p-3 transition hover:border-slate-300">
+                        <div class="flex items-center gap-3">
+                            
+                            <!-- Casilla / Switch para "Mostrar en mapa" -->
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0" title="Mostrar en mapa">
+                                <input type="checkbox" ${client.active ? 'checked' : ''} onchange="toggleClientVisibility('${client.id}', this.checked)" class="sr-only peer">
+                                <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#1D4E5F]"></div>
+                            </label>
+
+                            <!-- Indicador de color -->
+                            <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white shadow-xs" style="background-color: ${client.color};"></span>
+
+                            <!-- Nombre, ID y dirección -->
+                            <div onclick="focusClient('${client.id}')" class="flex-1 min-w-0 cursor-pointer">
+                                <div class="flex items-center gap-1.5">
+                                    ${client.clientCode ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-slate-100 text-[#1D4E5F] border border-slate-200/80 shrink-0">#${escapeHtml(client.clientCode)}</span>` : ''}
+                                    <h3 class="font-bold text-xs sm:text-sm text-slate-900 truncate hover:text-[#1D4E5F]">${escapeHtml(client.name)}</h3>
+                                </div>
+                                <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(client.address || 'Sin dirección')}</p>
+                                ${client.phone ? `<p class="text-[10px] font-semibold text-slate-400 truncate mt-0.5">${escapeHtml(client.phone)}</p>` : ''}
+                            </div>
+
+                            <!-- Botones Llamar, Editar y Eliminar -->
+                            <div class="flex items-center gap-1 shrink-0">
+                                ${client.phone ? `
+                                    <a href="${formatTelUrl(client.phone)}" title="Llamar" class="w-8 h-8 rounded-xl text-emerald-700 hover:bg-emerald-50 flex items-center justify-center transition">
+                                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                    </a>
+                                ` : ''}
+                                <button onclick="openEditModal('${client.id}')" title="Editar" class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                                </button>
+                                <button onclick="deleteClientDirect('${client.id}')" title="Eliminar" class="w-8 h-8 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function refreshAll() {
+            const activeCount = clients.filter(c => c.active).length;
+            const totalCount = clients.length;
+
+            document.getElementById('footerActiveCount').textContent = activeCount;
+            document.getElementById('footerTotalCount').textContent = totalCount;
+            document.getElementById('navClientsBadge').textContent = totalCount;
+            document.getElementById('mobileActiveCounterText').textContent = `${activeCount} activos hoy`;
+
+            renderMapMarkers();
+            renderDirectory();
+        }
+
+        function toggleClientVisibility(id, isVisible) {
+            const client = clients.find(c => c.id === id);
+            if (!client) return;
+            client.active = isVisible;
+            if (!isVisible && selectedClientId === id) {
+                closeActionCard();
+            }
+            saveClients();
+            refreshAll();
+            showToast(isVisible ? `"${client.name}" visible en mapa` : `"${client.name}" ocultado`);
+        }
+
+        function setAllClientsActive(state) {
+            clients.forEach(c => c.active = state);
+            if (!state) closeActionCard();
+            saveClients();
+            refreshAll();
+            showToast(state ? 'Todos los clientes marcados' : 'Ningún cliente en mapa');
+        }
+
+        function focusClient(id) {
+            const client = clients.find(c => c.id === id);
+            if (!client) return;
+
+            if (!client.active) {
+                client.active = true;
+                saveClients();
+                refreshAll();
+            }
+
+            if (window.innerWidth < 1024) {
+                switchMobileView('map');
+            }
+
+            setTimeout(() => {
+                selectClientOnMap(id);
+            }, 120);
+        }
+
+        // =========================================================================
+        // 8. MODO "+ MARCAR EN MAPA", GEOCODIFICACIÓN DOBLE Y FORMULARIO
+        // =========================================================================
+        function toggleMapPinMode(forceState) {
+            isMapPinMode = typeof forceState === 'boolean' ? forceState : !isMapPinMode;
+            const mapEl = document.getElementById('map');
+            const banner = document.getElementById('pinModeBanner');
+            const btn = document.getElementById('pinModeBtn');
+
+            if (isMapPinMode) {
+                if (window.innerWidth < 1024) switchMobileView('map');
+                closeActionCard();
+                mapEl.classList.add('map-crosshair-mode');
+                banner.classList.remove('hidden');
+                btn.classList.add('ring-2', 'ring-[#722F37]');
+            } else {
+                mapEl.classList.remove('map-crosshair-mode');
+                banner.classList.add('hidden');
+                btn.classList.remove('ring-2', 'ring-[#722F37]');
+            }
+        }
+
+        function renderFormColorSwatches() {
+            const grid = document.getElementById('formColorSwatches');
+            grid.innerHTML = PALETTE.map(c => {
+                const selected = c.hex === formChosenColor;
+                return `
+                    <button type="button" onclick="selectFormColor('${c.hex}')"
+                        class="flex items-center gap-2 p-2 rounded-xl border text-left transition ${selected ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900' : 'border-slate-200 hover:bg-slate-50'}">
+                        <span class="w-4 h-4 rounded-full shrink-0 border border-white shadow-2xs" style="background-color: ${c.hex};"></span>
+                        <span class="text-[11px] font-semibold text-slate-700 truncate">${c.name}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const dot = document.getElementById('formHeaderColorDot');
+            if (dot) dot.style.backgroundColor = formChosenColor;
+        }
+
+        function selectFormColor(hex) {
+            formChosenColor = hex;
+            renderFormColorSwatches();
+        }
+
+        function openFormModal() {
+            document.getElementById('formModalTitle').textContent = 'Nuevo Cliente';
+            document.getElementById('fieldInternalId').value = '';
+            document.getElementById('fieldLat').value = '';
+            document.getElementById('fieldLng').value = '';
+            document.getElementById('fieldClientCode').value = '';
+            document.getElementById('fieldName').value = '';
+            document.getElementById('fieldPhone').value = '';
+            document.getElementById('fieldAddress').value = '';
+            document.getElementById('fieldNotes').value = '';
+            document.getElementById('fieldActive').checked = true;
+            document.getElementById('geocodeResultsBox').classList.add('hidden');
+            document.getElementById('formDeleteBtn').classList.add('hidden');
+            document.getElementById('coordsStatusLine').innerHTML = `<span>Buscá la dirección o usá "+ Marcar en mapa".</span>`;
+
+            selectFormColor(PALETTE[0].hex);
+            document.getElementById('formModal').classList.remove('hidden');
+        }
+
+        async function openFormWithMapCoords(lat, lng) {
+            openFormModal();
+            document.getElementById('fieldLat').value = lat;
+            document.getElementById('fieldLng').value = lng;
+            document.getElementById('coordsStatusLine').innerHTML = `<span class="text-emerald-700 font-semibold">Punto fijado en mapa (${lat.toFixed(5)}, ${lng.toFixed(5)})</span>`;
+
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+                const data = await res.json();
+                if (data && data.display_name) {
+                    const shortAddr = data.display_name.split(',').slice(0, 3).join(',');
+                    document.getElementById('fieldAddress').value = shortAddr;
+                }
+            } catch (e) { /* Silencioso si no hay red */ }
+        }
+
+        function openEditModal(id) {
+            const client = clients.find(c => c.id === id);
+            if (!client) return;
+
+            closeActionCard();
+            document.getElementById('formModalTitle').textContent = 'Editar Cliente';
+            document.getElementById('fieldInternalId').value = client.id;
+            document.getElementById('fieldLat').value = client.lat;
+            document.getElementById('fieldLng').value = client.lng;
+            document.getElementById('fieldClientCode').value = client.clientCode || '';
+            document.getElementById('fieldName').value = client.name;
+            document.getElementById('fieldPhone').value = client.phone || '';
+            document.getElementById('fieldAddress').value = client.address || '';
+            document.getElementById('fieldNotes').value = client.notes || '';
+            document.getElementById('fieldActive').checked = client.active;
+            document.getElementById('geocodeResultsBox').classList.add('hidden');
+            document.getElementById('formDeleteBtn').classList.remove('hidden');
+            document.getElementById('coordsStatusLine').innerHTML = `<span class="text-emerald-700 font-semibold">Coordenadas guardadas (${client.lat.toFixed(5)}, ${client.lng.toFixed(5)})</span>`;
+
+            selectFormColor(client.color);
+            document.getElementById('formModal').classList.remove('hidden');
+        }
+
+        function closeFormModal() {
+            document.getElementById('formModal').classList.add('hidden');
+        }
+
+        function extractCoordsFromText(raw) {
+            const directMatch = raw.match(/(-?\d{1,2}\.\d{4,})\s*,\s*(-?\d{1,3}\.\d{4,})/);
+            if (directMatch) {
+                return { lat: parseFloat(directMatch[1]), lng: parseFloat(directMatch[2]) };
+            }
+            const dataMatch = raw.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);
+            if (dataMatch) {
+                return { lat: parseFloat(dataMatch[1]), lng: parseFloat(dataMatch[2]) };
+            }
+            const atMatch = raw.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/);
+            if (atMatch) {
+                return { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
+            }
+            return null;
+        }
+
+        async function searchAddressNominatim() {
+            const query = document.getElementById('fieldAddress').value.trim();
+            const resultsBox = document.getElementById('geocodeResultsBox');
+
+            if (!query) {
+                showToast('Escribí una dirección o pegá un link de Maps');
+                return;
+            }
+
+            const extracted = extractCoordsFromText(query);
+            if (extracted) {
+                document.getElementById('fieldLat').value = extracted.lat;
+                document.getElementById('fieldLng').value = extracted.lng;
+                document.getElementById('coordsStatusLine').innerHTML = `<span class="text-emerald-700 font-semibold">Ubicación exacta cargada (${extracted.lat.toFixed(5)}, ${extracted.lng.toFixed(5)})</span>`;
+                resultsBox.classList.add('hidden');
+                if (map) map.flyTo([extracted.lat, extracted.lng], 16);
+                return;
+            }
+
+            const btn = document.getElementById('geocodeBtn');
+            btn.disabled = true;
+            btn.innerHTML = `<span>Buscando...</span>`;
+
+            try {
+                const center = map ? map.getCenter() : { lat: INITIAL_COORDS[0], lng: INITIAL_COORDS[1] };
+                const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5&lat=${center.lat}&lon=${center.lng}`;
+                const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=br&limit=5&q=${encodeURIComponent(query)}`;
+
+                const [photonRes, nomRes] = await Promise.allSettled([
+                    fetch(photonUrl).then(r => r.json()),
+                    fetch(nomUrl).then(r => r.json())
+                ]);
+
+                const combined = [];
+                const seenKeys = new Set();
+
+                if (photonRes.status === 'fulfilled' && photonRes.value && Array.isArray(photonRes.value.features)) {
+                    photonRes.value.features.forEach(f => {
+                        const [lng, lat] = f.geometry.coordinates;
+                        const p = f.properties || {};
+                        const streetLine = [p.street || p.name, p.housenumber].filter(Boolean).join(' ');
+                        const areaLine = [p.district || p.suburb, p.city || p.town || p.county, p.state].filter(Boolean).join(', ');
+                        const display = [streetLine, areaLine].filter(Boolean).join(' - ') || p.name || query;
+                        const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+                        if (!seenKeys.has(key)) {
+                            seenKeys.add(key);
+                            combined.push({ lat, lng, display });
+                        }
+                    });
+                }
+
+                if (nomRes.status === 'fulfilled' && Array.isArray(nomRes.value)) {
+                    nomRes.value.forEach(item => {
+                        const lat = parseFloat(item.lat);
+                        const lng = parseFloat(item.lon);
+                        const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+                        if (!seenKeys.has(key)) {
+                            seenKeys.add(key);
+                            combined.push({ lat, lng, display: item.display_name });
+                        }
+                    });
+                }
+
+                if (combined.length === 0) {
+                    resultsBox.innerHTML = `<div class="p-3 text-xs text-slate-500">Sin resultados. Probá escribir calle y ciudad (ej: <b>Estrada Motucas, Joinville</b>) o usá "+ Marcar en mapa".</div>`;
+                    resultsBox.classList.remove('hidden');
+                } else {
+                    resultsBox.innerHTML = combined.slice(0, 6).map(item => {
+                        const payload = JSON.stringify({
+                            lat: item.lat,
+                            lng: item.lng,
+                            display: item.display
+                        }).replace(/'/g, "&#39;");
+
+                        return `
+                            <button type="button" onclick='selectNominatimOption(${payload})' class="w-full text-left px-3 py-2.5 hover:bg-slate-50 text-xs transition block">
+                                <p class="font-semibold text-slate-800 line-clamp-2">${escapeHtml(item.display)}</p>
+                            </button>
+                        `;
+                    }).join('');
+                    resultsBox.classList.remove('hidden');
+                }
+            } catch (e) {
+                showToast('No se pudo conectar con el buscador de direcciones');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Buscar</span>`;
+            }
+        }
+
+        function selectNominatimOption(item) {
+            document.getElementById('fieldLat').value = item.lat;
+            document.getElementById('fieldLng').value = item.lng;
+            document.getElementById('fieldAddress').value = item.display.split(',').slice(0, 3).join(',');
+            document.getElementById('geocodeResultsBox').classList.add('hidden');
+            document.getElementById('coordsStatusLine').innerHTML = `<span class="text-emerald-700 font-semibold">Ubicación encontrada (${item.lat.toFixed(5)}, ${item.lng.toFixed(5)})</span>`;
+            if (map) {
+                map.flyTo([item.lat, item.lng], 15);
+            }
+        }
+
+        function saveClientForm() {
+            const id = document.getElementById('fieldInternalId').value;
+            const clientCode = document.getElementById('fieldClientCode').value.trim();
+            const name = document.getElementById('fieldName').value.trim();
+            const phone = document.getElementById('fieldPhone').value.trim();
+            const address = document.getElementById('fieldAddress').value.trim();
+            const notes = document.getElementById('fieldNotes').value.trim();
+            const active = document.getElementById('fieldActive').checked;
+            const lat = parseFloat(document.getElementById('fieldLat').value);
+            const lng = parseFloat(document.getElementById('fieldLng').value);
+
+            if (!name) {
+                showToast('Ingresá el nombre del cliente');
+                document.getElementById('fieldName').focus();
+                return;
+            }
+
+            if (isNaN(lat) || isNaN(lng)) {
+                showToast('Falta la ubicación: tocá "Buscar" o usá "+ Marcar en mapa"');
+                return;
+            }
+
+            if (id) {
+                const idx = clients.findIndex(c => c.id === id);
+                if (idx !== -1) {
+                    clients[idx] = { ...clients[idx], clientCode, name, phone, address, notes, active, lat, lng, color: formChosenColor };
+                }
+                showToast('Cliente actualizado');
+            } else {
+                clients.push({
+                    id: 'cli-' + Date.now(),
+                    clientCode,
+                    name,
+                    phone,
+                    address,
+                    notes,
+                    active,
+                    lat,
+                    lng,
+                    color: formChosenColor
+                });
+                showToast('Cliente guardado');
+            }
+
+            saveClients();
+            refreshAll();
+            closeFormModal();
+
+            if (active) {
+                if (window.innerWidth < 1024) switchMobileView('map');
+                setTimeout(() => {
+                    if (isOfflineCanvasMode) {
+                        offlineState.centerLat = lat;
+                        offlineState.centerLng = lng;
+                        renderOfflineCanvas();
+                    } else if (map) {
+                        map.flyTo([lat, lng], 15);
+                    }
+                }, 120);
+            }
+        }
+
+        function deleteClientFromModal() {
+            const id = document.getElementById('fieldInternalId').value;
+            if (!id) return;
+            deleteClientDirect(id);
+            closeFormModal();
+        }
+
+        function deleteClientDirect(id) {
+            clients = clients.filter(c => c.id !== id);
+            if (selectedClientId === id) closeActionCard();
+            saveClients();
+            refreshAll();
+            showToast('Cliente eliminado');
+        }
+
+        // =========================================================================
+        // 9. EXPORTAR / IMPORTAR JSON Y NAVEGACIÓN MÓVIL IPHONE 12 PRO
+        // =========================================================================
+        function exportClientsJSON() {
+            const dataStr = JSON.stringify(clients, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'rutacargo_clientes.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Archivo rutacargo_clientes.json descargado');
+        }
+
+        function importClientsJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        const existingMap = new Map(clients.map(c => [c.id, c]));
+                        imported.forEach(item => {
+                            if (item && item.name && typeof item.lat === 'number' && typeof item.lng === 'number') {
+                                const id = item.id || ('cli-' + Date.now() + Math.random().toString(36).slice(2, 6));
+                                existingMap.set(id, { ...item, id });
+                            }
+                        });
+                        clients = Array.from(existingMap.values());
+                        saveClients();
+                        refreshAll();
+                        showToast(`Lista restaurada (${clients.length} clientes)`);
+                    } else {
+                        showToast('El archivo JSON no es válido');
+                    }
+                } catch (err) {
+                    showToast('Error al importar el archivo');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function switchMobileView(view) {
+            const sidebar = document.getElementById('clientsSidebar');
+            const btnMap = document.getElementById('navBtnMap');
+            const btnClients = document.getElementById('navBtnClients');
+
+            if (view === 'map') {
+                sidebar.classList.add('hidden');
+                sidebar.classList.remove('flex');
+                btnMap.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition bg-[#1B4965] text-white shadow-xs';
+                btnClients.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100';
+                setTimeout(() => {
+                    if (map) map.invalidateSize();
+                }, 80);
+            } else {
+                closeActionCard();
+                sidebar.classList.remove('hidden');
+                sidebar.classList.add('flex');
+                btnClients.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition bg-[#1B4965] text-white shadow-xs';
+                btnMap.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100';
+            }
+        }
+
+        // =========================================================================
+        // UTILIDADES
+        // =========================================================================
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 2500);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
