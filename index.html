@@ -784,8 +784,8 @@
             }
 
             if (appSettings.whatsappType === 'business') {
-                // En iPhone / Android abre directamente WhatsApp Business
-                window.location.href = `whatsapp-business://send?phone=${digits}`;
+                // Esquema oficial compatible con iOS/Safari para abrir WhatsApp Business sin error de dirección inválida
+                window.location.href = `whatsapp://send?phone=${digits}`;
             } else {
                 window.location.href = `https://wa.me/${digits}`;
             }
