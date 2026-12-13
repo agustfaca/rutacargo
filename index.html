@@ -307,147 +307,141 @@
     <!-- BARRA FLOTANTE SUPERIOR DEL MAPA (Z-INDEX 1000)                       -->
     <!-- ===================================================================== -->
     <div id="topFloatingBar" class="fixed top-safe-offset left-3.5 right-3.5 lg:left-[432px] z-[1000] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        <!-- Contador móvil -->
-        <div class="lg:hidden glass-panel px-3 py-2 rounded-2xl flex items-center gap-2 pointer-events-auto order-1">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#1D4E5F]"></span>
-            <span id="mobileActiveCounterText" class="text-xs font-extrabold text-slate-800">0 activos hoy</span>
+        <!-- Contador móvil y acceso rápido a Entregados -->
+        <div class="flex items-center gap-1.5 pointer-events-auto order-1">
+            <div class="lg:hidden glass-panel px-3 py-2 rounded-2xl flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#1D4E5F]"></span>
+                <span id="mobileActiveCounterText" class="text-xs font-extrabold text-slate-800">0 activos</span>
+            </div>
+            <button onclick="openDeliveriesModal()" class="glass-panel hover:bg-white active:scale-95 text-slate-800 px-3 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5 transition" title="Ver historial de entregas">
+                <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Entregados</span>
+                <span id="topDeliveredBadge" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">0</span>
+            </button>
         </div>
+
+        <!-- Selector de vista de mapa (Calles / Híbrido / Rutas / Claro) -->
+        <button onclick="cycleTileLayer()" class="glass-panel hover:bg-white active:scale-95 text-slate-800 px-3.5 py-2 rounded-2xl text-xs font-bold pointer-events-auto flex items-center gap-2 transition order-2 lg:order-3">
+            <svg class="w-4 h-4 text-[#1D4E5F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span id="layerNameLabel">Calles</span>
+        </button>
 
         <!-- Buscador rápido por ID o nombre directo en el mapa -->
-        <div class="relative w-full sm:w-72 md:w-80 pointer-events-auto order-3 sm:order-2">
+        <div class="relative w-full lg:w-80 pointer-events-auto order-3 lg:order-2">
             <div class="glass-panel rounded-2xl flex items-center px-3 py-2">
                 <svg class="w-4 h-4 text-slate-400 shrink-0 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input
-                    type="text"
-                    id="mapQuickSearchInput"
-                    oninput="handleMapQuickSearch()"
-                    onfocus="handleMapQuickSearch()"
-                    placeholder="Buscar N° ID o cliente en mapa..."
-                    class="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none"
-                >
-                <button id="clearMapQuickSearchBtn" onclick="clearMapQuickSearch()" class="hidden text-slate-400 hover:text-slate-600 ml-1 p-0.5">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <input type="text" id="mapQuickSearchInput" oninput="handleMapQuickSearch()" placeholder="Buscar N° ID o cliente en mapa..." class="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none">
+                <button id="clearMapQuickSearchBtn" onclick="clearMapQuickSearch()" class="hidden text-slate-400 hover:text-slate-700 ml-1">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
-            <div id="mapQuickSearchResults" class="hidden absolute left-0 right-0 mt-1.5 glass-panel rounded-2xl shadow-2xl divide-y divide-slate-200/70 max-h-64 overflow-y-auto z-[1250]"></div>
-        </div>
-
-        <!-- Controles derechos flotantes -->
-        <div class="flex items-center gap-2 ml-auto pointer-events-auto order-2 sm:order-3">
-            <button id="pinModeBtn" onclick="toggleMapPinMode()" class="glass-panel hover:bg-white active:scale-95 text-slate-800 px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition">
-                <svg class="w-4 h-4 text-[#722F37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                <span class="hidden sm:inline">+ Marcar en mapa</span>
-                <span class="sm:hidden">+ Marcar</span>
-            </button>
-
-            <button onclick="cycleTileLayer()" class="glass-panel hover:bg-white active:scale-95 text-slate-800 px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition" title="Cambiar estilo de mapa">
-                <svg class="w-4 h-4 text-[#1D4E5F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-                <span id="layerNameLabel">Calles</span>
-            </button>
+            <div id="mapQuickSearchResults" class="hidden absolute left-0 right-0 mt-1.5 glass-panel rounded-2xl shadow-xl divide-y divide-slate-200/60 max-h-60 overflow-y-auto z-[1050]"></div>
         </div>
     </div>
 
-    <!-- BANNER ACTIVO AL TOCAR "+ MARCAR EN MAPA" -->
-    <div id="pinModeBanner" class="hidden fixed top-20 left-1/2 lg:left-[calc(50%+208px)] -translate-x-1/2 z-[1050] bg-[#1B4965] text-white px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-3 text-xs font-semibold">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-        <span>Tocá cualquier punto del mapa para ubicar el cliente</span>
-        <button onclick="toggleMapPinMode(false)" class="bg-white/20 hover:bg-white/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">Cancelar</button>
+    <!-- Banner de modo marcar punto en mapa -->
+    <div id="pinModeBanner" class="hidden fixed top-32 lg:top-20 left-1/2 -translate-x-1/2 z-[1050] bg-[#722F37] text-white px-4 py-2.5 rounded-full shadow-xl flex items-center gap-3 text-xs font-bold">
+        <span>Tocá en el mapa donde está el cliente</span>
+        <button onclick="toggleMapPinMode(false)" class="bg-white/20 hover:bg-white/30 px-2.5 py-0.5 rounded-full text-[11px]">Cancelar</button>
     </div>
 
-    <!-- BOTONES FLOTANTES INFERIORES DEL MAPA (GPS Y ENCUADRAR TODAS) -->
-    <div class="fixed bottom-20 lg:bottom-5 right-3.5 z-[1000] flex flex-col gap-2">
-        <button id="gpsTrackBtn" onclick="locateTruckGPS()" title="Ubicación GPS en vivo" class="glass-panel hover:bg-white active:scale-95 text-slate-800 w-11 h-11 rounded-2xl flex items-center justify-center transition relative">
-            <svg id="gpsTrackIcon" class="w-5 h-5 text-[#1B4965]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-            <span id="gpsLiveBadge" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-blue-600 animate-ping"></span>
+    <!-- ===================================================================== -->
+    <!-- CONTROLES FLOTANTES INFERIORES DEL MAPA (GPS EN VIVO + VER TODOS)     -->
+    <!-- ===================================================================== -->
+    <div class="fixed bottom-20 lg:bottom-6 right-3.5 z-[1000] flex flex-col gap-2">
+        <button id="gpsTrackBtn" onclick="locateTruckGPS()" title="Ubicación GPS en tiempo real" class="relative glass-panel hover:bg-white active:scale-95 w-11 h-11 rounded-2xl flex items-center justify-center transition">
+            <span id="gpsLiveBadge" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-blue-600 border-2 border-white"></span>
+            <svg id="gpsTrackIcon" class="w-5 h-5 text-[#1B4965]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
         </button>
-        <button onclick="fitAllActiveFlags()" title="Ver todas las banderas activas" class="glass-panel hover:bg-white active:scale-95 text-slate-800 px-3.5 h-11 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-bold transition">
+        <button onclick="fitAllActiveFlags()" title="Encuadrar banderas activas" class="glass-panel hover:bg-white active:scale-95 px-3.5 h-11 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-extrabold text-slate-800 transition">
             <svg class="w-4 h-4 text-[#2A9D8F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-            <span>Todas</span>
+            <span>Todos</span>
         </button>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- SIDEBAR FLOTANTE DE CLIENTES (A-Z) EN PC / PESTAÑA EN MÓVIL (Z-1100)  -->
+    <!-- PANEL LATERAL IZQUIERDO: DIRECTORIO DE CLIENTES A-Z (Z-INDEX 1100)    -->
     <!-- ===================================================================== -->
-    <aside id="clientsSidebar" class="hidden lg:flex flex-col fixed lg:top-3.5 lg:left-3.5 lg:bottom-3.5 inset-0 lg:inset-auto w-full lg:w-[404px] glass-panel lg:rounded-2xl z-[1100] overflow-hidden">
-        
-        <!-- Cabecera del Panel -->
-        <div class="px-4 pt-4 pb-3 border-b border-slate-200/70 bg-white/65 shrink-0">
-            <div class="flex items-center justify-between mb-3">
+    <aside id="clientsSidebar" class="hidden lg:flex flex-col fixed inset-y-0 left-0 w-full lg:w-[416px] z-[1100] bg-[#F4F6F9]/95 backdrop-blur-md border-r border-slate-200/80 shadow-2xl">
+        <!-- Cabecera del directorio -->
+        <div class="px-4 pt-4 pb-3 bg-white/90 border-b border-slate-200/70 space-y-2.5 shrink-0">
+            <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-xl bg-[#1B4965] text-white flex items-center justify-center shadow-xs">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
                     </div>
                     <div>
-                        <h1 class="font-extrabold text-base text-slate-900 tracking-tight leading-none">RutaCargo</h1>
-                        <p class="text-[11px] text-slate-500 font-medium mt-1">Directorio permanente A–Z</p>
+                        <h1 class="font-extrabold text-sm text-slate-900 leading-tight">RutaCargo</h1>
+                        <p class="text-[11px] text-slate-500 font-medium">Clientes A–Z</p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-1.5">
-                    <button onclick="openSettingsModal()" title="Configuración de WhatsApp" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <button id="pinModeBtn" onclick="toggleMapPinMode()" title="Marcar punto directo en mapa" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1 transition">
+                        <svg class="w-3.5 h-3.5 text-[#722F37]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span>Mapa</span>
                     </button>
-                    <button onclick="openFormModal()" class="bg-[#1B4965] hover:bg-[#14374D] active:scale-95 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-xs flex items-center gap-1.5 transition">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <button onclick="openFormModal()" class="px-3 py-2 rounded-xl bg-[#1B4965] hover:bg-[#14374D] text-white text-[11px] font-bold flex items-center gap-1 shadow-xs transition">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                         <span>Nuevo</span>
+                    </button>
+                    <button onclick="openSettingsModal('general')" title="Configuración" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                     </button>
                 </div>
             </div>
 
-            <!-- Buscador de clientes -->
-            <div class="relative mb-2.5">
-                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input 
-                    type="text" 
-                    id="directorySearchInput" 
-                    oninput="renderDirectory()"
-                    placeholder="Buscar por N° ID, nombre, calle o teléfono..." 
-                    class="w-full pl-10 pr-8 py-2.5 bg-slate-100/90 border border-slate-200/80 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#1D4E5F] transition"
-                >
-                <button id="clearDirSearchBtn" onclick="clearDirectorySearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <!-- Buscador del directorio -->
+            <div class="relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="directorySearchInput" oninput="renderDirectory()" placeholder="Buscar por N° ID, nombre, calle o teléfono..." class="w-full pl-9 pr-8 py-2 bg-slate-100/90 border border-slate-200/80 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#1B4965]">
+                <button id="clearDirSearchBtn" onclick="clearDirectorySearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
 
-            <!-- Chips horizontales de filtro por color -->
-            <div id="colorFilterChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1.5"></div>
-
-            <!-- Filtros rápidos Todos / Selec. / No selec. y acciones masivas -->
-            <div class="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-slate-200/60 text-[11px]">
-                <div class="inline-flex bg-slate-100 p-0.5 rounded-lg">
-                    <button id="filterModeAllBtn" onclick="setSelectionFilter('ALL')" class="px-2 py-1 rounded-md font-bold transition bg-white text-slate-800 shadow-2xs">Todos</button>
-                    <button id="filterModeSelectedBtn" onclick="setSelectionFilter('SELECTED')" class="px-2 py-1 rounded-md font-semibold transition text-slate-500 hover:text-slate-800">Selec.</button>
-                    <button id="filterModeUnselectedBtn" onclick="setSelectionFilter('UNSELECTED')" class="px-2 py-1 rounded-md font-semibold transition text-slate-500 hover:text-slate-800">No selec.</button>
+            <!-- Filtro triple (Todos / Selec. / No selec.) y acciones masivas -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center bg-slate-100 p-0.5 rounded-lg text-[11px]">
+                    <button type="button" id="filterModeAllBtn" onclick="setSelectionFilter('ALL')" class="px-2 py-1 rounded-md font-bold transition bg-white text-slate-800 shadow-2xs">Todos</button>
+                    <button type="button" id="filterModeSelectedBtn" onclick="setSelectionFilter('SELECTED')" class="px-2 py-1 rounded-md font-semibold transition text-slate-500 hover:text-slate-800">Selec.</button>
+                    <button type="button" id="filterModeUnselectedBtn" onclick="setSelectionFilter('UNSELECTED')" class="px-2 py-1 rounded-md font-semibold transition text-slate-500 hover:text-slate-800">No selec.</button>
                 </div>
 
-                <div class="flex items-center gap-1.5 font-semibold shrink-0">
+                <div class="flex items-center gap-1.5 text-[11px] font-bold">
                     <button onclick="setAllClientsActive(true)" class="text-[#1B4965] hover:underline">Marcar</button>
-                    <span class="text-slate-300">·</span>
-                    <button onclick="setAllClientsActive(false)" class="text-slate-500 hover:underline">Ninguno</button>
+                    <span class="text-slate-300">|</span>
+                    <button onclick="setAllClientsActive(false)" class="text-slate-500 hover:underline">Limpiar</button>
                 </div>
             </div>
+
+            <!-- Chips de filtro por color/prioridad -->
+            <div id="colorFilterChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
         </div>
 
-        <!-- Lista alfabética desplazable (A-Z) -->
-        <div id="directoryScrollList" class="flex-1 overflow-y-auto thin-scroll px-3 py-2 space-y-2 pb-24 lg:pb-4"></div>
+        <!-- Lista desplazable de clientes -->
+        <div id="directoryScrollList" class="flex-1 overflow-y-auto thin-scroll p-3 space-y-2"></div>
 
-        <!-- Pie del panel: Contador, Modo WhatsApp activo y Exportar / Importar JSON -->
+        <!-- Pie del panel: Contador, Modo WhatsApp activo y Respaldos -->
         <div class="px-4 py-3 bg-white/85 border-t border-slate-200/70 shrink-0 pb-20 lg:pb-3">
             <div class="flex items-center justify-between text-[11px] text-slate-500 mb-2">
                 <span>En mapa: <strong id="footerActiveCount" class="text-slate-900">0</strong> de <strong id="footerTotalCount" class="text-slate-900">0</strong></span>
-                <button onclick="openSettingsModal()" class="text-emerald-700 hover:underline font-bold flex items-center gap-1">
+                <button onclick="openSettingsModal('general')" class="text-emerald-700 hover:underline font-bold flex items-center gap-1">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
                     <span id="footerWaModeLabel">WA Business</span>
                 </button>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-                <button onclick="exportClientsJSON()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-98 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
-                    <svg class="w-3.5 h-3.5 text-[#1B4965]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="openWhatsappBackupModal()" class="py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition shadow-2xs">
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                    <span>Resp. WS</span>
+                </button>
+                <button onclick="exportClientsJSON()" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-98 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 transition">
+                    <svg class="w-3.5 h-3.5 text-[#1B4965] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     <span>Exportar</span>
                 </button>
-                <label class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-98 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
-                    <svg class="w-3.5 h-3.5 text-[#2A7B7B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <label class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-98 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition">
+                    <svg class="w-3.5 h-3.5 text-[#2A7B7B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                     <span>Importar</span>
                     <input type="file" accept=".json" onchange="importClientsJSON(event)" class="hidden">
                 </label>
@@ -456,62 +450,328 @@
     </aside>
 
     <!-- ===================================================================== -->
-    <!-- MODAL CONFIGURACIÓN (WHATSAPP Y MODO NOCTURNO) (Z-INDEX 1350)         -->
+    <!-- MODAL CONFIGURACIÓN POR SECCIONES (GENERAL, COLORES, RUTA, RESPALDO)  -->
     <!-- ===================================================================== -->
     <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[1350] flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden p-5 space-y-4 pb-safe max-h-[90vh] overflow-y-auto">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-5 pt-4 pb-3 border-b border-slate-100 shrink-0">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-extrabold text-base text-slate-900">Configuración</h3>
+                    <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+
+                <!-- Selectores de categoría ordenados -->
+                <div class="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl text-[11px]">
+                    <button type="button" id="cfgTabGeneral" onclick="switchSettingsTab('general')" class="py-1.5 px-2 rounded-lg font-extrabold bg-white text-slate-900 shadow-2xs transition">General</button>
+                    <button type="button" id="cfgTabColors" onclick="switchSettingsTab('colors')" class="py-1.5 px-2 rounded-lg font-semibold text-slate-500 hover:text-slate-800 transition">Colores</button>
+                    <button type="button" id="cfgTabRoute" onclick="switchSettingsTab('route')" class="py-1.5 px-2 rounded-lg font-semibold text-slate-500 hover:text-slate-800 transition">Ruta</button>
+                    <button type="button" id="cfgTabBackup" onclick="switchSettingsTab('backup')" class="py-1.5 px-2 rounded-lg font-semibold text-slate-500 hover:text-slate-800 transition">Respaldo</button>
+                </div>
+            </div>
+
+            <div class="p-5 overflow-y-auto thin-scroll space-y-4">
+                <!-- PESTAÑA 1: GENERAL -->
+                <div id="cfgPanelGeneral" class="space-y-4">
+                    <div>
+                        <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Apariencia Visual</span>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" id="optThemeLight" onclick="setThemePreference('light')" class="p-3 rounded-2xl border text-left transition">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="w-4 h-4 rounded-full bg-[#F8FAFC] border border-slate-300"></span>
+                                    <span class="font-extrabold text-xs text-slate-900">Modo Día</span>
+                                </div>
+                                <span class="text-[11px] text-slate-500 block">Claro y luminoso</span>
+                            </button>
+
+                            <button type="button" id="optThemeNight" onclick="setThemePreference('night')" class="p-3 rounded-2xl border text-left transition">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="w-4 h-4 rounded-full bg-[#1E2C37] border-2 border-[#C86D51]"></span>
+                                    <span class="font-extrabold text-xs text-slate-900">Nocturno</span>
+                                </div>
+                                <span class="text-[11px] text-slate-500 block">Petróleo y ladrillo</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Navegador GPS Principal</span>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" id="optNavGoogle" onclick="setNavPreference('google')" class="p-3 rounded-2xl border text-left transition">
+                                <span class="font-extrabold text-xs text-slate-900 block">Google Maps</span>
+                                <span class="text-[11px] text-slate-500 block">Predeterminado</span>
+                            </button>
+
+                            <button type="button" id="optNavWaze" onclick="setNavPreference('waze')" class="p-3 rounded-2xl border text-left transition">
+                                <span class="font-extrabold text-xs text-slate-900 block">Waze</span>
+                                <span class="text-[11px] text-slate-500 block">Tránsito en vivo</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Aplicación de Mensajes</span>
+                        <div class="space-y-2">
+                            <button type="button" id="optWaBusiness" onclick="setWhatsappPreference('business')" class="w-full p-3 rounded-2xl border text-left flex items-center justify-between transition">
+                                <div>
+                                    <span class="font-extrabold text-xs text-slate-900 block">WhatsApp Business</span>
+                                    <span class="text-[11px] text-slate-500">Cuenta comercial + copia rápida</span>
+                                </div>
+                                <span id="checkWaBusiness" class="w-5 h-5 rounded-full border-2 flex items-center justify-center"></span>
+                            </button>
+
+                            <button type="button" id="optWaStandard" onclick="setWhatsappPreference('standard')" class="w-full p-3 rounded-2xl border text-left flex items-center justify-between transition">
+                                <div>
+                                    <span class="font-extrabold text-xs text-slate-900 block">WhatsApp Común</span>
+                                    <span class="text-[11px] text-slate-500">Aplicación estándar</span>
+                                </div>
+                                <span id="checkWaStandard" class="w-5 h-5 rounded-full border-2 flex items-center justify-center"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA 2: COLORES Y SIGNIFICADOS -->
+                <div id="cfgPanelColors" class="hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Significado de cada color</span>
+                        <button type="button" onclick="resetColorNames()" class="text-[11px] font-bold text-[#1B4965] hover:underline">Restaurar nombres</button>
+                    </div>
+                    <div id="settingsColorInputsList" class="space-y-2"></div>
+                </div>
+
+                <!-- PESTAÑA 3: OPCIONES DE RUTA -->
+                <div id="cfgPanelRoute" class="hidden space-y-3">
+                    <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Herramientas en Mapa</span>
+                    <label class="flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 cursor-pointer gap-3">
+                        <div>
+                            <span class="font-extrabold text-xs text-slate-900 block">Secuencia de Paradas (N°)</span>
+                            <span class="text-[11px] text-slate-500 block mt-0.5 leading-relaxed">Permite numerar las banderas activas del día (1, 2, 3...) dentro del marcador. Si está desactivado, no aparece nada en pantalla.</span>
+                        </div>
+                        <input type="checkbox" id="cfgToggleStopOrder" onchange="toggleStopOrderSetting(this.checked)" class="w-5 h-5 accent-[#1B4965] rounded shrink-0">
+                    </label>
+                </div>
+
+                <!-- PESTAÑA 4: RESPALDO -->
+                <div id="cfgPanelBackup" class="hidden space-y-3">
+                    <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Respaldo y Reportes</span>
+                    <button type="button" onclick="closeSettingsModal(); openWhatsappBackupModal();" class="w-full p-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-left flex items-center justify-between transition shadow-xs">
+                        <div>
+                            <span class="font-extrabold text-xs block">Enviar respaldo por WhatsApp</span>
+                            <span class="text-[11px] text-emerald-100 block mt-0.5">Elegir día, semana, mes o rango + base de clientes</span>
+                        </div>
+                        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="exportClientsJSON()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                            <span>Exportar .JSON</span>
+                        </button>
+                        <label class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                            <span>Importar .JSON</span>
+                            <input type="file" accept=".json" onchange="importClientsJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 border-t border-slate-100 shrink-0 pb-safe">
+                <button onclick="closeSettingsModal()" class="w-full py-2.5 rounded-xl bg-[#C86D51] hover:bg-[#B45D42] text-white text-xs font-bold transition">Listo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL SELECCIÓN RÁPIDA DE MENSAJE WHATSAPP (OLA / LOCALIZACION / INDO) -->
+    <!-- ===================================================================== -->
+    <div id="waQuickMsgModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[1380] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-3 pb-safe">
             <div class="flex items-center justify-between">
-                <h3 class="font-extrabold text-base text-slate-900">Configuración</h3>
-                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+                <div>
+                    <h3 class="font-extrabold text-sm text-slate-900">Enviar mensaje por WhatsApp</h3>
+                    <p id="waQuickTargetName" class="text-xs text-slate-500 mt-0.5 truncate"></p>
+                </div>
+                <button onclick="closeWaQuickMsgModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
 
-            <!-- Sección Tema Visual -->
-            <div>
-                <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Apariencia del Mapa y Paneles</span>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" id="optThemeLight" onclick="setThemePreference('light')" class="p-3 rounded-2xl border text-left transition">
-                        <div class="flex items-center gap-2 mb-1">
-                            <span class="w-4 h-4 rounded-full bg-[#F8FAFC] border border-slate-300"></span>
-                            <span class="font-extrabold text-xs text-slate-900">Modo Día</span>
-                        </div>
-                        <span class="text-[11px] text-slate-500 block">Claro y luminoso</span>
-                    </button>
+            <div class="space-y-2 pt-1">
+                <button type="button" onclick="sendSelectedWaTemplate('ola')" class="w-full p-3.5 rounded-2xl border border-slate-200 hover:border-emerald-600 hover:bg-emerald-50/50 text-left transition flex items-center justify-between gap-2">
+                    <div>
+                        <span class="font-extrabold text-sm text-slate-900 block">Ola</span>
+                        <span class="text-[11px] text-slate-500 block">"Olá, sou o entregador de carvão."</span>
+                    </div>
+                    <span class="text-xs font-bold text-emerald-700 shrink-0">Enviar →</span>
+                </button>
 
-                    <button type="button" id="optThemeNight" onclick="setThemePreference('night')" class="p-3 rounded-2xl border text-left transition">
-                        <div class="flex items-center gap-2 mb-1">
-                            <span class="w-4 h-4 rounded-full bg-[#1E2C37] border-2 border-[#C86D51]"></span>
-                            <span class="font-extrabold text-xs text-slate-900">Nocturno</span>
-                        </div>
-                        <span class="text-[11px] text-slate-500 block">Petróleo y ladrillo</span>
+                <button type="button" onclick="sendSelectedWaTemplate('localizacion')" class="w-full p-3.5 rounded-2xl border border-slate-200 hover:border-emerald-600 hover:bg-emerald-50/50 text-left transition flex items-center justify-between gap-2">
+                    <div>
+                        <span class="font-extrabold text-sm text-slate-900 block">Localizacion</span>
+                        <span class="text-[11px] text-slate-500 block">"...Você poderia me enviar a sua localização?"</span>
+                    </div>
+                    <span class="text-xs font-bold text-emerald-700 shrink-0">Enviar →</span>
+                </button>
+
+                <button type="button" onclick="sendSelectedWaTemplate('indo')" class="w-full p-3.5 rounded-2xl border border-slate-200 hover:border-emerald-600 hover:bg-emerald-50/50 text-left transition flex items-center justify-between gap-2">
+                    <div>
+                        <span class="font-extrabold text-sm text-slate-900 block">Indo</span>
+                        <span class="text-[11px] text-slate-500 block">"...Já estou indo para o seu endereço."</span>
+                    </div>
+                    <span class="text-xs font-bold text-emerald-700 shrink-0">Enviar →</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL CONFIRMAR ENTREGA CON COMENTARIO OPCIONAL (Z-INDEX 1360)        -->
+    <!-- ===================================================================== -->
+    <div id="confirmDeliveryModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[1360] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-3.5 pb-safe">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    <h3 class="font-extrabold text-base text-slate-900">Registrar Entrega</h3>
+                </div>
+                <button onclick="closeConfirmDeliveryModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <p id="deliveryClientSummary" class="text-xs font-bold text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"></p>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Comentario de la entrega (opcional)</label>
+                <textarea id="deliveryCommentInput" rows="3" placeholder="Ej: Entregado en depósito, pagó en efectivo, recibió encargado..." class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-emerald-600"></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="closeConfirmDeliveryModal()" class="py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancelar</button>
+                <button type="button" onclick="submitClientDelivery()" class="py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition">✓ Confirmar Entrega</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL HISTORIAL DE ENTREGADOS (HOY Y DÍAS ANTERIORES) (Z-INDEX 1355)  -->
+    <!-- ===================================================================== -->
+    <div id="deliveriesHistoryModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[1355] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-5 pt-4 pb-3 border-b border-slate-100 shrink-0">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </span>
+                        <h3 class="font-extrabold text-base text-slate-900">Entregados</h3>
+                    </div>
+                    <button onclick="closeDeliveriesModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                     </button>
+                </div>
+
+                <!-- Navegador de fechas -->
+                <div class="flex items-center justify-between gap-1.5 bg-slate-100 p-1.5 rounded-xl">
+                    <button type="button" onclick="shiftDeliveryViewDate(-1)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition">← Ant.</button>
+                    <div class="flex items-center gap-1.5">
+                        <input type="date" id="deliveryHistoryDateInput" onchange="onDeliveryDateInputChange(this.value)" class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-slate-800">
+                        <button type="button" onclick="resetDeliveryViewToToday()" class="px-2 py-1 rounded-lg bg-[#1B4965] text-white text-[11px] font-bold">Hoy</button>
+                    </div>
+                    <button type="button" onclick="shiftDeliveryViewDate(1)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition">Sig. →</button>
                 </div>
             </div>
 
-            <!-- Sección WhatsApp -->
-            <div>
-                <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Aplicación de Mensajes</span>
-                <div class="space-y-2">
-                    <button type="button" id="optWaBusiness" onclick="setWhatsappPreference('business')" class="w-full p-3 rounded-2xl border text-left flex items-center justify-between transition">
-                        <div>
-                            <span class="font-extrabold text-xs text-slate-900 block">WhatsApp Business (Recomendado)</span>
-                            <span class="text-[11px] text-slate-500">Abre directo tu cuenta comercial</span>
-                        </div>
-                        <span id="checkWaBusiness" class="w-5 h-5 rounded-full border-2 flex items-center justify-center"></span>
-                    </button>
+            <div id="deliveriesHistoryList" class="p-4 overflow-y-auto thin-scroll space-y-2 flex-1"></div>
 
-                    <button type="button" id="optWaStandard" onclick="setWhatsappPreference('standard')" class="w-full p-3 rounded-2xl border text-left flex items-center justify-between transition">
-                        <div>
-                            <span class="font-extrabold text-xs text-slate-900 block">WhatsApp Común</span>
-                            <span class="text-[11px] text-slate-500">Abre la aplicación estándar</span>
-                        </div>
-                        <span id="checkWaStandard" class="w-5 h-5 rounded-full border-2 flex items-center justify-center"></span>
-                    </button>
+            <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between text-xs shrink-0 pb-safe">
+                <span class="text-slate-500">Total en fecha: <strong id="deliveriesDateCount" class="text-slate-900">0</strong></span>
+                <button type="button" onclick="closeDeliveriesModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-white font-bold">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL SELECCIÓN DE NÚMERO DE PARADA EN BANDERA (Z-INDEX 1370)         -->
+    <!-- ===================================================================== -->
+    <div id="stopNumberModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[1370] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-3.5 pb-safe">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="font-extrabold text-sm text-slate-900">Orden de Parada en Bandera</h3>
+                    <p id="stopNumberClientName" class="text-xs text-slate-500 mt-0.5 truncate"></p>
                 </div>
+                <button onclick="closeStopNumberModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
             </div>
 
-            <button onclick="closeSettingsModal()" class="w-full py-2.5 rounded-xl bg-[#C86D51] hover:bg-[#B45D42] text-white text-xs font-bold transition">Listo</button>
+            <div class="grid grid-cols-5 gap-2" id="stopQuickNumbersGrid"></div>
+
+            <div class="flex items-center gap-2 pt-1">
+                <input type="number" id="customStopNumberInput" min="1" max="99" placeholder="Otro N°" class="w-24 px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold text-slate-900">
+                <button type="button" onclick="applyCustomStopNumber()" class="flex-1 py-2 rounded-xl bg-[#1B4965] text-white text-xs font-bold">Asignar N°</button>
+                <button type="button" onclick="assignStopNumber(null)" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold">Quitar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL RESPALDO POR WHATSAPP CON FILTRO DE FECHAS (Z-INDEX 1365)       -->
+    <!-- ===================================================================== -->
+    <div id="whatsappBackupModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[1365] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-base text-slate-900">Respaldo por WhatsApp</h3>
+                    <p class="text-[11px] text-slate-500">Historial de entregas por fecha + base de clientes</p>
+                </div>
+                <button onclick="closeWhatsappBackupModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto thin-scroll space-y-3.5">
+                <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Seleccionar período de entregas</span>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" id="bkpModeDay" onclick="setBackupRangeMode('day')" class="py-2.5 px-2 rounded-xl border text-xs font-bold transition">Del día</button>
+                    <button type="button" id="bkpModeWeek" onclick="setBackupRangeMode('week')" class="py-2.5 px-2 rounded-xl border text-xs font-bold transition">Semana</button>
+                    <button type="button" id="bkpModeMonth" onclick="setBackupRangeMode('month')" class="py-2.5 px-2 rounded-xl border text-xs font-bold transition">Mes</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="bkpModeCustomDays" onclick="setBackupRangeMode('custom_days')" class="py-2.5 px-2.5 rounded-xl border text-xs font-bold transition">Últimos X días</button>
+                    <button type="button" id="bkpModeSpecificDate" onclick="setBackupRangeMode('specific_date')" class="py-2.5 px-2.5 rounded-xl border text-xs font-bold transition">Fecha puntual</button>
+                </div>
+
+                <!-- Input dinámico para Últimos X días -->
+                <div id="bkpCustomDaysBox" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-700">Cantidad de días:</span>
+                    <input type="number" id="bkpDaysCountInput" value="3" min="1" max="365" oninput="updateBackupPreviewSummary()" class="w-20 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-extrabold text-slate-900 text-center">
+                </div>
+
+                <!-- Input dinámico para Fecha puntual -->
+                <div id="bkpSpecificDateBox" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-700">Elegir fecha:</span>
+                    <input type="date" id="bkpSpecificDateInput" onchange="updateBackupPreviewSummary()" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900">
+                </div>
+
+                <div id="backupPreviewSummaryBox" class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-slate-800 space-y-1"></div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 space-y-2 shrink-0 pb-safe">
+                <button type="button" onclick="sendBackupToWhatsApp()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                    <span>Enviar Reporte y Respaldo por WhatsApp</span>
+                </button>
+                <button type="button" onclick="shareFullBackupFileNative()" class="w-full py-2.5 rounded-xl bg-slate-200/80 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+                    Compartir Archivo Completo (.json) en iPhone
+                </button>
+            </div>
         </div>
     </div>
 
@@ -628,21 +888,28 @@
 
     <script>
         // =========================================================================
-        // 1. PALETA EXACTA DE 8 COLORES SUAVES Y ELEGANTES
+        // 1. PALETA DE 8 COLORES CON SIGNIFICADOS PREDETERMINADOS EDITABLES
         // =========================================================================
-        const PALETTE = [
-            { id: 'militar',   name: 'Verde Militar', hex: '#556B2F' },
-            { id: 'vino',      name: 'Color Vino',    hex: '#722F37' },
-            { id: 'turquesa',  name: 'Turquesa',      hex: '#2A9D8F' },
-            { id: 'petroleo',  name: 'Azul Petróleo', hex: '#1D4E5F' },
-            { id: 'terracota', name: 'Terracota',     hex: '#B55D4C' },
-            { id: 'mostaza',   name: 'Mostaza Suave', hex: '#C59B27' },
-            { id: 'ciruela',   name: 'Ciruela',       hex: '#6D435A' },
-            { id: 'pizarra',   name: 'Gris Pizarra',  hex: '#4A5568' }
+        const DEFAULT_PALETTE = [
+            { id: 'vino',      name: 'Prioridad de mañana', hex: '#722F37' },
+            { id: 'militar',   name: 'Mañana',              hex: '#556B2F' },
+            { id: 'mostaza',   name: 'Prioridad tarde',     hex: '#C59B27' },
+            { id: 'petroleo',  name: 'Tarde',               hex: '#1D4E5F' },
+            { id: 'terracota', name: 'Posibles no entregas',hex: '#B55D4C' },
+            { id: 'ciruela',   name: 'Ciruela',             hex: '#6D435A' },
+            { id: 'pizarra',   name: 'Gris Pizarra',        hex: '#4A5568' },
+            { id: 'turquesa',  name: 'Turquesa',            hex: '#2A9D8F' }
         ];
+
+        const WA_TEMPLATES = {
+            ola: 'Olá, sou o entregador de carvão.',
+            localizacion: 'Olá, sou o entregador de carvão. Você poderia me enviar a sua localização, por favor?',
+            indo: 'Olá, sou o entregador de carvão. Já estou indo para o seu endereço.'
+        };
 
         const STORAGE_KEY = 'rutacargo_clients_v5';
         const SETTINGS_KEY = 'rutacargo_settings_v1';
+        const DELIVERIES_KEY = 'rutacargo_deliveries_v1';
         const LEGACY_KEYS = ['rutacargo_clients_v4', 'rutacargo_clients_v3'];
         const INITIAL_COORDS = [-27.2414, -48.6336]; // Tijucas, Santa Catarina, Brasil
 
@@ -687,12 +954,24 @@
         // 3. ESTADO GLOBAL DE LA APLICACIÓN
         // =========================================================================
         let clients = [];
-        let appSettings = { whatsappType: 'business', theme: 'light' }; // Por defecto WhatsApp Business y Modo Día
+        let deliveryHistory = [];
+        let appSettings = {
+            whatsappType: 'business',
+            theme: 'light',
+            navApp: 'google',
+            enableStopOrder: false,
+            colorLabels: {}
+        };
         let selectedClientId = null;
+        let pendingWaClientId = null;
+        let pendingDeliveryClientId = null;
+        let pendingStopNumberClientId = null;
+        let viewingDeliveryDateKey = '';
+        let backupRangeMode = 'day';
         let isPinMoveUnlocked = false;
         let filterColorHex = 'ALL';
         let filterSelectionMode = 'ALL'; // 'ALL' | 'SELECTED' | 'UNSELECTED'
-        let formChosenColor = PALETTE[0].hex;
+        let formChosenColor = DEFAULT_PALETTE[0].hex;
         let isMapPinMode = false;
 
         let map = null;
@@ -705,13 +984,31 @@
         let lastTruckCoords = null;
         let isOfflineCanvasMode = false;
 
+        function getPalette() {
+            return DEFAULT_PALETTE.map(item => ({
+                ...item,
+                name: (appSettings.colorLabels && appSettings.colorLabels[item.id] && appSettings.colorLabels[item.id].trim())
+                    ? appSettings.colorLabels[item.id].trim()
+                    : item.name
+            }));
+        }
+
+        function getLocalDateKey(dateObj = new Date()) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
         // =========================================================================
         // 4. ARRANQUE DE LA APLICACIÓN
         // =========================================================================
         window.addEventListener('DOMContentLoaded', () => {
+            viewingDeliveryDateKey = getLocalDateKey();
             loadSettings();
             applyThemeClass();
             loadClients();
+            loadDeliveries();
             initMap();
             renderColorFilterChips();
             updateSettingsUI();
@@ -743,6 +1040,15 @@
                         if (parsed.theme === 'light' || parsed.theme === 'night') {
                             appSettings.theme = parsed.theme;
                         }
+                        if (parsed.navApp === 'google' || parsed.navApp === 'waze') {
+                            appSettings.navApp = parsed.navApp;
+                        }
+                        if (typeof parsed.enableStopOrder === 'boolean') {
+                            appSettings.enableStopOrder = parsed.enableStopOrder;
+                        }
+                        if (parsed.colorLabels && typeof parsed.colorLabels === 'object') {
+                            appSettings.colorLabels = parsed.colorLabels;
+                        }
                     }
                 }
             } catch (e) { /* Mantener valores por defecto */ }
@@ -751,6 +1057,26 @@
         function saveSettings() {
             try {
                 localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings));
+            } catch (e) {}
+        }
+
+        function loadDeliveries() {
+            try {
+                const raw = localStorage.getItem(DELIVERIES_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        deliveryHistory = parsed;
+                    }
+                }
+            } catch (e) {
+                deliveryHistory = [];
+            }
+        }
+
+        function saveDeliveries() {
+            try {
+                localStorage.setItem(DELIVERIES_KEY, JSON.stringify(deliveryHistory));
             } catch (e) {}
         }
 
@@ -770,6 +1096,83 @@
             showToast(theme === 'night' ? 'Modo Nocturno activado' : 'Modo Día activado');
         }
 
+        function setNavPreference(navApp) {
+            appSettings.navApp = navApp;
+            saveSettings();
+            updateSettingsUI();
+            if (selectedClientId) {
+                const c = clients.find(item => item.id === selectedClientId);
+                if (c) openActionCard(c);
+            }
+            showToast(navApp === 'google' ? 'Navegación: Google Maps' : 'Navegación: Waze');
+        }
+
+        function toggleStopOrderSetting(enabled) {
+            appSettings.enableStopOrder = Boolean(enabled);
+            saveSettings();
+            refreshAll();
+            if (selectedClientId) {
+                const c = clients.find(item => item.id === selectedClientId);
+                if (c) openActionCard(c);
+            }
+            showToast(enabled ? 'Secuencia de paradas activada' : 'Secuencia de paradas oculta');
+        }
+
+        function updateCustomColorName(colorId, newValue) {
+            if (!appSettings.colorLabels) appSettings.colorLabels = {};
+            appSettings.colorLabels[colorId] = newValue;
+            saveSettings();
+            renderColorFilterChips();
+            refreshAll();
+        }
+
+        function resetColorNames() {
+            appSettings.colorLabels = {};
+            saveSettings();
+            renderSettingsColorInputs();
+            renderColorFilterChips();
+            refreshAll();
+            showToast('Nombres de colores restaurados');
+        }
+
+        function renderSettingsColorInputs() {
+            const list = document.getElementById('settingsColorInputsList');
+            if (!list) return;
+            const palette = getPalette();
+            list.innerHTML = palette.map(c => `
+                <div class="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <span class="w-5 h-5 rounded-full shrink-0 border border-white shadow-2xs" style="background-color: ${c.hex};"></span>
+                    <input type="text" value="${escapeHtml(c.name)}" oninput="updateCustomColorName('${c.id}', this.value)"
+                        class="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#1B4965]">
+                </div>
+            `).join('');
+        }
+
+        function switchSettingsTab(tab) {
+            const tabs = [
+                { id: 'general', btn: 'cfgTabGeneral', panel: 'cfgPanelGeneral' },
+                { id: 'colors',  btn: 'cfgTabColors',  panel: 'cfgPanelColors' },
+                { id: 'route',   btn: 'cfgTabRoute',   panel: 'cfgPanelRoute' },
+                { id: 'backup',  btn: 'cfgTabBackup',  panel: 'cfgPanelBackup' }
+            ];
+            tabs.forEach(t => {
+                const isSelected = t.id === tab;
+                const btnEl = document.getElementById(t.btn);
+                const panelEl = document.getElementById(t.panel);
+                if (btnEl) {
+                    btnEl.className = isSelected
+                        ? 'py-1.5 px-2 rounded-lg font-extrabold bg-white text-slate-900 shadow-2xs transition'
+                        : 'py-1.5 px-2 rounded-lg font-semibold text-slate-500 hover:text-slate-800 transition';
+                }
+                if (panelEl) {
+                    panelEl.classList.toggle('hidden', !isSelected);
+                }
+            });
+            if (tab === 'colors') {
+                renderSettingsColorInputs();
+            }
+        }
+
         function setWhatsappPreference(type) {
             appSettings.whatsappType = type;
             saveSettings();
@@ -785,17 +1188,30 @@
         function updateSettingsUI() {
             const isBiz = appSettings.whatsappType === 'business';
             const isNight = appSettings.theme === 'night';
+            const isGoogle = appSettings.navApp !== 'waze';
             const optBiz = document.getElementById('optWaBusiness');
             const optStd = document.getElementById('optWaStandard');
             const chkBiz = document.getElementById('checkWaBusiness');
             const chkStd = document.getElementById('checkWaStandard');
             const optLight = document.getElementById('optThemeLight');
             const optNight = document.getElementById('optThemeNight');
+            const optNavG = document.getElementById('optNavGoogle');
+            const optNavW = document.getElementById('optNavWaze');
+            const stopChk = document.getElementById('cfgToggleStopOrder');
             const footerLabel = document.getElementById('footerWaModeLabel');
 
             if (optLight && optNight) {
                 optLight.className = `p-3 rounded-2xl border text-left transition ${!isNight ? 'border-[#C86D51] bg-orange-50/50 ring-1 ring-[#C86D51]' : 'border-slate-200 hover:bg-slate-50'}`;
                 optNight.className = `p-3 rounded-2xl border text-left transition ${isNight ? 'border-[#C86D51] bg-[#263744] ring-1 ring-[#C86D51]' : 'border-slate-200 hover:bg-slate-50'}`;
+            }
+
+            if (optNavG && optNavW) {
+                optNavG.className = `p-3 rounded-2xl border text-left transition ${isGoogle ? 'border-[#1B4965] bg-slate-50 ring-1 ring-[#1B4965]' : 'border-slate-200 hover:bg-slate-50'}`;
+                optNavW.className = `p-3 rounded-2xl border text-left transition ${!isGoogle ? 'border-[#1B4965] bg-slate-50 ring-1 ring-[#1B4965]' : 'border-slate-200 hover:bg-slate-50'}`;
+            }
+
+            if (stopChk) {
+                stopChk.checked = Boolean(appSettings.enableStopOrder);
             }
 
             if (optBiz && optStd) {
@@ -814,8 +1230,9 @@
             }
         }
 
-        function openSettingsModal() {
+        function openSettingsModal(defaultTab = 'general') {
             updateSettingsUI();
+            switchSettingsTab(defaultTab);
             document.getElementById('settingsModal').classList.remove('hidden');
         }
 
@@ -823,7 +1240,46 @@
             document.getElementById('settingsModal').classList.add('hidden');
         }
 
-        function openClientWhatsApp(phone) {
+        function openWaQuickSelector(clientId) {
+            const client = clients.find(c => c.id === clientId);
+            if (!client || !client.phone) {
+                showToast('Este cliente no tiene teléfono cargado');
+                return;
+            }
+            pendingWaClientId = clientId;
+            document.getElementById('waQuickTargetName').textContent = `${client.clientCode ? '#' + client.clientCode + ' · ' : ''}${client.name} (${client.phone})`;
+            document.getElementById('waQuickMsgModal').classList.remove('hidden');
+        }
+
+        function closeWaQuickMsgModal() {
+            pendingWaClientId = null;
+            document.getElementById('waQuickMsgModal').classList.add('hidden');
+        }
+
+        function sendSelectedWaTemplate(templateKey) {
+            const client = clients.find(c => c.id === pendingWaClientId);
+            closeWaQuickMsgModal();
+            if (!client || !client.phone) return;
+            const messageText = WA_TEMPLATES[templateKey] || WA_TEMPLATES.ola;
+            openClientWhatsApp(client.phone, messageText);
+        }
+
+        function copyTextToClipboard(text) {
+            try {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = text;
+                tempInput.style.position = 'fixed';
+                tempInput.style.opacity = '0';
+                document.body.appendChild(tempInput);
+                tempInput.focus();
+                tempInput.select();
+                tempInput.setSelectionRange(0, 99999);
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+            } catch (e) {}
+        }
+
+        function openClientWhatsApp(phone, messageText = '') {
             if (!phone) return;
             const digits = String(phone).replace(/\D/g, '');
             if (!digits) {
@@ -831,24 +1287,18 @@
                 return;
             }
 
+            const encodedMsg = messageText ? `&text=${encodeURIComponent(messageText)}` : '';
+
             if (appSettings.whatsappType === 'business') {
-                // Copiar número al portapapeles como respaldo instantáneo si iOS deriva al WhatsApp común
-                try {
-                    const tempInput = document.createElement('input');
-                    tempInput.value = '+' + digits;
-                    document.body.appendChild(tempInput);
-                    tempInput.select();
-                    tempInput.setSelectionRange(0, 99999);
-                    document.execCommand('copy');
-                    document.body.removeChild(tempInput);
-                    showToast('N° +' + digits + ' copiado para WA Business');
-                } catch (e) {}
+                copyTextToClipboard(messageText ? `+${digits} - ${messageText}` : `+${digits}`);
+                showToast('N° y mensaje copiados para WA Business');
 
                 setTimeout(() => {
-                    window.location.href = `https://api.whatsapp.com/send?phone=${digits}`;
-                }, 250);
+                    window.location.href = `https://api.whatsapp.com/send?phone=${digits}${encodedMsg}`;
+                }, 220);
             } else {
-                window.location.href = `https://wa.me/${digits}`;
+                const queryParam = messageText ? `?text=${encodeURIComponent(messageText)}` : '';
+                window.location.href = `https://wa.me/${digits}${queryParam}`;
             }
         }
 
@@ -1111,12 +1561,17 @@
         // =========================================================================
         // 6. MARCADORES SVG, BLOQUEO DE PIN ("PUNT") Y GPS EN TIEMPO REAL
         // =========================================================================
-        function buildCustomMarkerSVG(hexColor) {
+        function buildCustomMarkerSVG(hexColor, stopNumber = null) {
+            const hasStopNum = appSettings.enableStopOrder && stopNumber !== null && stopNumber !== undefined && String(stopNumber).trim() !== '';
+            const innerContent = hasStopNum
+                ? `<text x="19" y="21.5" text-anchor="middle" fill="${hexColor}" font-family="Inter, sans-serif" font-weight="800" font-size="${String(stopNumber).length > 1 ? '11.5' : '13'}">${escapeHtml(String(stopNumber))}</text>`
+                : `<path d="M16 13.5V22.5M16 13.5H22.2L20.8 15.8L22.2 18.1H16" stroke="${hexColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+
             return `
                 <svg class="pin-svg-drop" width="38" height="46" viewBox="0 0 38 46" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M19 2C10.1634 2 3 9.16344 3 18C3 28.5 19 43 19 43C19 43 35 28.5 35 18C35 9.16344 27.8366 2 19 2Z" fill="${hexColor}" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
                     <circle cx="19" cy="17.5" r="9.5" fill="#FFFFFF"/>
-                    <path d="M16 13.5V22.5M16 13.5H22.2L20.8 15.8L22.2 18.1H16" stroke="${hexColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    ${innerContent}
                 </svg>
             `;
         }
@@ -1138,7 +1593,7 @@
                 const html = `
                     <div class="pin-wrapper ${isSelected ? 'is-selected' : ''} ${canDrag ? 'is-unlocked' : ''}" style="--pin-color: ${client.color};">
                         <div class="pin-pill">${codeBadge}${escapeHtml(client.name)}</div>
-                        ${buildCustomMarkerSVG(client.color)}
+                        ${buildCustomMarkerSVG(client.color, client.stopNumber)}
                     </div>
                 `;
 
@@ -1329,15 +1784,39 @@
             const overlay = document.getElementById('actionCardOverlay');
             const content = document.getElementById('actionCardContent');
             const isBiz = appSettings.whatsappType === 'business';
-            const waBtnLabel = isBiz ? 'Escribir / Llamar por WhatsApp Business' : 'Escribir / Llamar por WhatsApp';
+            const waBtnLabel = isBiz ? 'WhatsApp Business' : 'WhatsApp';
+            const isGoogleNav = appSettings.navApp !== 'waze';
+            const palette = getPalette();
 
-            const colorPills = PALETTE.map(c => `
-                <button type="button" onclick="quickUpdateClientColor('${client.id}', '${c.hex}')" title="${c.name}"
+            const colorPills = palette.map(c => `
+                <button type="button" onclick="quickUpdateClientColor('${client.id}', '${c.hex}')" title="${escapeHtml(c.name)}"
                     class="w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 active:scale-95 flex items-center justify-center ${client.color === c.hex ? 'border-slate-900 scale-110 shadow-xs' : 'border-white shadow-2xs'}"
                     style="background-color: ${c.hex};">
                     ${client.color === c.hex ? `<svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
                 </button>
             `).join('');
+
+            const activeColorObj = palette.find(p => p.hex === client.color);
+            const activeColorLabel = activeColorObj ? activeColorObj.name : 'Prioridad';
+
+            const navButtonHtml = isGoogleNav
+                ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${client.lat},${client.lng}"
+                      class="w-full bg-[#1D4E5F] hover:bg-[#153B48] active:scale-98 text-white font-bold text-xs py-3 px-3 rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
+                       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                       <span>Ir con Google Maps</span>
+                   </a>`
+                : `<a href="https://waze.com/ul?ll=${client.lat},${client.lng}&navigate=yes"
+                      class="w-full bg-[#2A9D8F] hover:bg-[#217E73] active:scale-98 text-white font-bold text-xs py-3 px-3 rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
+                       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                       <span>Ir con Waze</span>
+                   </a>`;
+
+            const stopOrderBtnHtml = (appSettings.enableStopOrder && client.active)
+                ? `<button type="button" onclick="openStopNumberModal('${client.id}')" title="Asignar número en la banderita"
+                       class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold flex items-center gap-1 transition ${client.stopNumber ? 'bg-[#1B4965] text-white shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+                       <span>${client.stopNumber ? 'Parada #' + escapeHtml(String(client.stopNumber)) : 'N° Parada'}</span>
+                   </button>`
+                : '';
 
             content.innerHTML = `
                 <div class="flex items-start justify-between gap-2">
@@ -1357,12 +1836,19 @@
                     </button>
                 </div>
 
-                ${client.phone ? `
-                    <button type="button" onclick="openClientWhatsApp('${escapeHtml(client.phone)}')" class="w-full mt-2.5 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                        <span>${waBtnLabel}</span>
+                <!-- Botones principales: Entregado + WhatsApp -->
+                <div class="grid ${client.phone ? 'grid-cols-2' : 'grid-cols-1'} gap-2 mt-2.5">
+                    <button type="button" onclick="openConfirmDeliveryModal('${client.id}')" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>✓ Entregado</span>
                     </button>
-                ` : ''}
+                    ${client.phone ? `
+                        <button type="button" onclick="openWaQuickSelector('${client.id}')" class="py-2.5 px-3 rounded-xl bg-[#128C7E] hover:bg-[#0E7266] active:scale-98 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                            <span>${waBtnLabel}</span>
+                        </button>
+                    ` : ''}
+                </div>
 
                 ${client.notes ? `
                     <div class="mt-2.5 p-2.5 rounded-xl bg-amber-50/85 border border-amber-200/70 text-xs text-slate-800 flex items-start gap-2 leading-relaxed">
@@ -1371,34 +1857,30 @@
                     </div>
                 ` : ''}
 
-                <!-- Selector instantáneo de 8 colores -->
+                <!-- Selector instantáneo de 8 colores con su etiqueta actual -->
                 <div class="mt-3">
-                    <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Cambiar color de prioridad</span>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Horario / Prioridad</span>
+                        <span class="text-[11px] font-extrabold text-slate-700">${escapeHtml(activeColorLabel)}</span>
+                    </div>
                     <div class="flex items-center justify-between gap-1">
                         ${colorPills}
                     </div>
                 </div>
 
-                <!-- Botones prominentes de navegación externa -->
-                <div class="grid grid-cols-2 gap-2.5 mt-3.5">
-                    <a href="https://www.google.com/maps/dir/?api=1&destination=${client.lat},${client.lng}"
-                       class="bg-[#1D4E5F] hover:bg-[#153B48] active:scale-98 text-white font-bold text-xs py-3 px-3 rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                        <span>Google Maps</span>
-                    </a>
-                    <a href="https://waze.com/ul?ll=${client.lat},${client.lng}&navigate=yes"
-                       class="bg-[#2A9D8F] hover:bg-[#217E73] active:scale-98 text-white font-bold text-xs py-3 px-3 rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-                        <span>Waze</span>
-                    </a>
+                <!-- Botón único de navegación externa según configuración -->
+                <div class="mt-3.5">
+                    ${navButtonHtml}
                 </div>
 
                 <!-- Acciones secundarias -->
-                <div class="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-200/70 text-[11px] font-bold">
-                    <button onclick="openEditModal('${client.id}')" class="text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                <div class="flex items-center justify-between gap-1.5 mt-3 pt-2.5 border-t border-slate-200/70 text-[11px] font-bold flex-wrap">
+                    <button onclick="openEditModal('${client.id}')" class="text-slate-600 hover:text-slate-900 flex items-center gap-1">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                        <span>Editar ficha</span>
+                        <span>Editar</span>
                     </button>
+
+                    ${stopOrderBtnHtml}
 
                     <button type="button" onclick="togglePinMoveLock()" title="Habilitar o bloquear movimiento del puntero"
                         class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold flex items-center gap-1 transition ${isPinMoveUnlocked ? 'bg-[#C86D51] text-white shadow-xs ring-2 ring-[#C86D51]/35' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
@@ -1406,7 +1888,7 @@
                         <span>Punt</span>
                     </button>
 
-                    <button onclick="toggleClientVisibility('${client.id}', false)" class="text-rose-700 hover:text-rose-800 flex items-center gap-1.5">
+                    <button onclick="toggleClientVisibility('${client.id}', false)" class="text-rose-700 hover:text-rose-800 flex items-center gap-1">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                         <span>Ocultar</span>
                     </button>
@@ -1494,6 +1976,7 @@
 
         function renderColorFilterChips() {
             const container = document.getElementById('colorFilterChips');
+            const palette = getPalette();
             const allChip = `
                 <button onclick="setColorFilter('ALL')" 
                     class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border transition ${filterColorHex === 'ALL' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
@@ -1501,13 +1984,13 @@
                 </button>
             `;
 
-            const chips = PALETTE.map(c => {
+            const chips = palette.map(c => {
                 const active = filterColorHex === c.hex;
                 return `
                     <button onclick="setColorFilter('${c.hex}')" 
                         class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border flex items-center gap-1.5 transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
-                        <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${c.hex};"></span>
-                        <span>${c.name.split(' ')[0]}</span>
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${c.hex};"></span>
+                        <span>${escapeHtml(c.name)}</span>
                     </button>
                 `;
             }).join('');
@@ -1624,7 +2107,7 @@
                             <!-- Botones WhatsApp (Business/Común), Editar y Eliminar -->
                             <div class="flex items-center gap-1 shrink-0">
                                 ${client.phone ? `
-                                    <button type="button" onclick="openClientWhatsApp('${escapeHtml(client.phone)}')" title="${waTitle}" class="w-8 h-8 rounded-xl text-emerald-700 hover:bg-emerald-50 flex items-center justify-center transition">
+                                    <button type="button" onclick="openWaQuickSelector('${client.id}')" title="${waTitle}" class="w-8 h-8 rounded-xl text-emerald-700 hover:bg-emerald-50 flex items-center justify-center transition">
                                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
                                     </button>
                                 ` : ''}
@@ -1644,11 +2127,15 @@
         function refreshAll() {
             const activeCount = clients.filter(c => c.active).length;
             const totalCount = clients.length;
+            const todayKey = getLocalDateKey();
+            const todayDeliveredCount = deliveryHistory.filter(d => d.dateKey === todayKey).length;
 
             document.getElementById('footerActiveCount').textContent = activeCount;
             document.getElementById('footerTotalCount').textContent = totalCount;
             document.getElementById('navClientsBadge').textContent = totalCount;
-            document.getElementById('mobileActiveCounterText').textContent = `${activeCount} activos hoy`;
+            document.getElementById('mobileActiveCounterText').textContent = `${activeCount} activos`;
+            const topDelBadge = document.getElementById('topDeliveredBadge');
+            if (topDelBadge) topDelBadge.textContent = todayDeliveredCount;
 
             renderMapMarkers();
             renderDirectory();
@@ -1658,8 +2145,11 @@
             const client = clients.find(c => c.id === id);
             if (!client) return;
             client.active = isVisible;
-            if (!isVisible && selectedClientId === id) {
-                closeActionCard();
+            if (!isVisible) {
+                client.stopNumber = null;
+                if (selectedClientId === id) {
+                    closeActionCard();
+                }
             }
             saveClients();
             refreshAll();
@@ -1667,7 +2157,10 @@
         }
 
         function setAllClientsActive(state) {
-            clients.forEach(c => c.active = state);
+            clients.forEach(c => {
+                c.active = state;
+                if (!state) c.stopNumber = null;
+            });
             if (!state) closeActionCard();
             saveClients();
             refreshAll();
@@ -1717,13 +2210,14 @@
 
         function renderFormColorSwatches() {
             const grid = document.getElementById('formColorSwatches');
-            grid.innerHTML = PALETTE.map(c => {
+            const palette = getPalette();
+            grid.innerHTML = palette.map(c => {
                 const selected = c.hex === formChosenColor;
                 return `
                     <button type="button" onclick="selectFormColor('${c.hex}')"
                         class="flex items-center gap-2 p-2 rounded-xl border text-left transition ${selected ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900' : 'border-slate-200 hover:bg-slate-50'}">
                         <span class="w-4 h-4 rounded-full shrink-0 border border-white shadow-2xs" style="background-color: ${c.hex};"></span>
-                        <span class="text-[11px] font-semibold text-slate-700 truncate">${c.name}</span>
+                        <span class="text-[11px] font-semibold text-slate-700 truncate">${escapeHtml(c.name)}</span>
                     </button>
                 `;
             }).join('');
@@ -1753,7 +2247,7 @@
             document.getElementById('formDeleteBtn').classList.add('hidden');
             document.getElementById('coordsStatusLine').innerHTML = `<span>Buscá la dirección o usá "+ Marcar en mapa".</span>`;
 
-            selectFormColor(PALETTE[0].hex);
+            selectFormColor(getPalette()[0].hex);
             document.getElementById('formModal').classList.remove('hidden');
         }
 
@@ -2051,10 +2545,356 @@
         }
 
         // =========================================================================
-        // 10. EXPORTAR / IMPORTAR JSON Y NAVEGACIÓN MÓVIL IPHONE 12 PRO
+        // 10. ENTREGAS REALIZADAS, NÚMERO DE PARADA Y RESPALDO POR WHATSAPP
+        // =========================================================================
+        function openConfirmDeliveryModal(clientId) {
+            const client = clients.find(c => c.id === clientId);
+            if (!client) return;
+            pendingDeliveryClientId = clientId;
+            document.getElementById('deliveryClientSummary').textContent = `${client.clientCode ? '#' + client.clientCode + ' · ' : ''}${client.name}${client.address ? ' — ' + client.address : ''}`;
+            document.getElementById('deliveryCommentInput').value = '';
+            document.getElementById('confirmDeliveryModal').classList.remove('hidden');
+        }
+
+        function closeConfirmDeliveryModal() {
+            pendingDeliveryClientId = null;
+            document.getElementById('confirmDeliveryModal').classList.add('hidden');
+        }
+
+        function submitClientDelivery() {
+            const client = clients.find(c => c.id === pendingDeliveryClientId);
+            if (!client) {
+                closeConfirmDeliveryModal();
+                return;
+            }
+            const comment = document.getElementById('deliveryCommentInput').value.trim();
+            const now = new Date();
+            const dateKey = getLocalDateKey(now);
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            deliveryHistory.unshift({
+                id: 'del-' + Date.now(),
+                clientId: client.id,
+                clientCode: client.clientCode || '',
+                clientName: client.name,
+                address: client.address || '',
+                phone: client.phone || '',
+                color: client.color,
+                comment,
+                dateKey,
+                timeStr,
+                timestamp: now.toISOString()
+            });
+
+            client.active = false;
+            client.stopNumber = null;
+
+            saveDeliveries();
+            saveClients();
+            closeConfirmDeliveryModal();
+            closeActionCard();
+            refreshAll();
+            showToast(`Entrega registrada: ${client.name}`);
+        }
+
+        function openDeliveriesModal() {
+            viewingDeliveryDateKey = getLocalDateKey();
+            renderDeliveriesHistoryModal();
+            document.getElementById('deliveriesHistoryModal').classList.remove('hidden');
+        }
+
+        function closeDeliveriesModal() {
+            document.getElementById('deliveriesHistoryModal').classList.add('hidden');
+        }
+
+        function shiftDeliveryViewDate(deltaDays) {
+            const [y, m, d] = viewingDeliveryDateKey.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            dt.setDate(dt.getDate() + deltaDays);
+            viewingDeliveryDateKey = getLocalDateKey(dt);
+            renderDeliveriesHistoryModal();
+        }
+
+        function onDeliveryDateInputChange(newDateKey) {
+            if (!newDateKey) return;
+            viewingDeliveryDateKey = newDateKey;
+            renderDeliveriesHistoryModal();
+        }
+
+        function resetDeliveryViewToToday() {
+            viewingDeliveryDateKey = getLocalDateKey();
+            renderDeliveriesHistoryModal();
+        }
+
+        function deleteDeliveryEntry(deliveryId) {
+            deliveryHistory = deliveryHistory.filter(d => d.id !== deliveryId);
+            saveDeliveries();
+            refreshAll();
+            renderDeliveriesHistoryModal();
+            showToast('Registro eliminado');
+        }
+
+        function renderDeliveriesHistoryModal() {
+            const dateInput = document.getElementById('deliveryHistoryDateInput');
+            const listEl = document.getElementById('deliveriesHistoryList');
+            const countEl = document.getElementById('deliveriesDateCount');
+
+            if (dateInput) dateInput.value = viewingDeliveryDateKey;
+
+            const items = deliveryHistory.filter(d => d.dateKey === viewingDeliveryDateKey);
+            if (countEl) countEl.textContent = items.length;
+
+            if (items.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-10 px-4 text-slate-400">
+                        <p class="text-sm font-bold text-slate-600">Sin entregas registradas en esta fecha</p>
+                        <p class="text-xs mt-1">Usá las flechas para revisar días anteriores.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = items.map(item => `
+                <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">${escapeHtml(item.timeStr || '')}</span>
+                                ${item.clientCode ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-800 text-white">#${escapeHtml(item.clientCode)}</span>` : ''}
+                                <span class="font-bold text-xs text-slate-900 truncate">${escapeHtml(item.clientName)}</span>
+                            </div>
+                            ${item.address ? `<p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(item.address)}</p>` : ''}
+                        </div>
+                        <button type="button" onclick="deleteDeliveryEntry('${item.id}')" title="Quitar registro" class="text-slate-400 hover:text-rose-600 p-1">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
+                    </div>
+                    ${item.comment ? `
+                        <div class="p-2 rounded-xl bg-white border border-slate-200/80 text-[11px] text-slate-700">
+                            <strong class="text-slate-500">Nota:</strong> ${escapeHtml(item.comment)}
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        function openStopNumberModal(clientId) {
+            if (!appSettings.enableStopOrder) return;
+            const client = clients.find(c => c.id === clientId);
+            if (!client || !client.active) return;
+            pendingStopNumberClientId = clientId;
+            document.getElementById('stopNumberClientName').textContent = `${client.clientCode ? '#' + client.clientCode + ' · ' : ''}${client.name}`;
+            document.getElementById('customStopNumberInput').value = client.stopNumber || '';
+
+            const grid = document.getElementById('stopQuickNumbersGrid');
+            grid.innerHTML = Array.from({ length: 15 }, (_, idx) => idx + 1).map(num => {
+                const isCurr = Number(client.stopNumber) === num;
+                return `
+                    <button type="button" onclick="assignStopNumber(${num})"
+                        class="py-2.5 rounded-xl text-xs font-extrabold border transition ${isCurr ? 'bg-[#1B4965] text-white border-[#1B4965]' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'}">
+                        ${num}
+                    </button>
+                `;
+            }).join('');
+
+            document.getElementById('stopNumberModal').classList.remove('hidden');
+        }
+
+        function closeStopNumberModal() {
+            pendingStopNumberClientId = null;
+            document.getElementById('stopNumberModal').classList.add('hidden');
+        }
+
+        function assignStopNumber(num) {
+            const client = clients.find(c => c.id === pendingStopNumberClientId);
+            closeStopNumberModal();
+            if (!client) return;
+            client.stopNumber = num === null ? null : Number(num);
+            saveClients();
+            refreshAll();
+            if (selectedClientId === client.id) openActionCard(client);
+            showToast(num === null ? 'Número quitado de la bandera' : `Parada #${num} asignada`);
+        }
+
+        function applyCustomStopNumber() {
+            const val = parseInt(document.getElementById('customStopNumberInput').value, 10);
+            if (isNaN(val) || val < 1) {
+                showToast('Ingresá un número válido');
+                return;
+            }
+            assignStopNumber(val);
+        }
+
+        // --- Respaldo por WhatsApp con filtro de fechas ---
+        function openWhatsappBackupModal() {
+            document.getElementById('bkpSpecificDateInput').value = getLocalDateKey();
+            setBackupRangeMode('day');
+            document.getElementById('whatsappBackupModal').classList.remove('hidden');
+        }
+
+        function closeWhatsappBackupModal() {
+            document.getElementById('whatsappBackupModal').classList.add('hidden');
+        }
+
+        function setBackupRangeMode(mode) {
+            backupRangeMode = mode;
+            const modes = [
+                { id: 'day', btn: 'bkpModeDay' },
+                { id: 'week', btn: 'bkpModeWeek' },
+                { id: 'month', btn: 'bkpModeMonth' },
+                { id: 'custom_days', btn: 'bkpModeCustomDays' },
+                { id: 'specific_date', btn: 'bkpModeSpecificDate' }
+            ];
+            modes.forEach(m => {
+                const el = document.getElementById(m.btn);
+                if (!el) return;
+                el.className = m.id === mode
+                    ? 'py-2.5 px-2 rounded-xl border border-emerald-600 bg-emerald-50/70 text-emerald-900 text-xs font-extrabold transition'
+                    : 'py-2.5 px-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition';
+            });
+
+            document.getElementById('bkpCustomDaysBox').classList.toggle('hidden', mode !== 'custom_days');
+            document.getElementById('bkpSpecificDateBox').classList.toggle('hidden', mode !== 'specific_date');
+            updateBackupPreviewSummary();
+        }
+
+        function getFilteredDeliveriesForBackup() {
+            const now = new Date();
+            const todayKey = getLocalDateKey(now);
+
+            if (backupRangeMode === 'day') {
+                return {
+                    label: `Hoy (${todayKey})`,
+                    items: deliveryHistory.filter(d => d.dateKey === todayKey)
+                };
+            }
+
+            if (backupRangeMode === 'specific_date') {
+                const chosenDate = document.getElementById('bkpSpecificDateInput').value || todayKey;
+                return {
+                    label: `Fecha ${chosenDate}`,
+                    items: deliveryHistory.filter(d => d.dateKey === chosenDate)
+                };
+            }
+
+            let daysBack = 7;
+            let label = 'Últimos 7 días';
+            if (backupRangeMode === 'month') {
+                daysBack = 30;
+                label = 'Últimos 30 días';
+            } else if (backupRangeMode === 'custom_days') {
+                const rawDays = parseInt(document.getElementById('bkpDaysCountInput').value, 10);
+                daysBack = (!isNaN(rawDays) && rawDays >= 1) ? rawDays : 3;
+                label = `Últimos ${daysBack} días`;
+            }
+
+            const cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            cutoff.setDate(cutoff.getDate() - (daysBack - 1));
+            const cutoffKey = getLocalDateKey(cutoff);
+
+            return {
+                label,
+                items: deliveryHistory.filter(d => d.dateKey >= cutoffKey && d.dateKey <= todayKey)
+            };
+        }
+
+        function updateBackupPreviewSummary() {
+            const { label, items } = getFilteredDeliveriesForBackup();
+            const box = document.getElementById('backupPreviewSummaryBox');
+            if (!box) return;
+            box.innerHTML = `
+                <p><strong>Período:</strong> ${escapeHtml(label)}</p>
+                <p><strong>Entregas incluidas:</strong> ${items.length}</p>
+                <p><strong>Clientes en base:</strong> ${clients.length}</p>
+            `;
+        }
+
+        function buildBackupWhatsAppText() {
+            const { label, items } = getFilteredDeliveriesForBackup();
+            const lines = [];
+            lines.push(`*RESPALDO RUTACARGO — ${label}*`);
+            lines.push(`Entregas en período: ${items.length}`);
+            lines.push('');
+
+            if (items.length === 0) {
+                lines.push('_Sin entregas registradas en este período._');
+            } else {
+                items.forEach((d, idx) => {
+                    const codePart = d.clientCode ? `#${d.clientCode} ` : '';
+                    const notePart = d.comment ? ` | Nota: ${d.comment}` : '';
+                    lines.push(`${idx + 1}. [${d.dateKey} ${d.timeStr || ''}] ${codePart}${d.clientName}${notePart}`);
+                });
+            }
+
+            lines.push('');
+            lines.push(`*BASE DE CLIENTES (${clients.length}):*`);
+            clients.forEach(c => {
+                const codePart = c.clientCode ? `#${c.clientCode} ` : '';
+                lines.push(`• ${codePart}${c.name} | Tel: ${c.phone || '-'} | ${c.address || '-'} (${c.lat.toFixed(5)},${c.lng.toFixed(5)})`);
+            });
+
+            return lines.join('\n');
+        }
+
+        function sendBackupToWhatsApp() {
+            const reportText = buildBackupWhatsAppText();
+            copyTextToClipboard(reportText);
+            showToast('Reporte y base copiados — abriendo WhatsApp...');
+
+            const encoded = encodeURIComponent(reportText);
+            setTimeout(() => {
+                if (appSettings.whatsappType === 'business') {
+                    window.location.href = `https://api.whatsapp.com/send?text=${encoded}`;
+                } else {
+                    window.location.href = `https://wa.me/?text=${encoded}`;
+                }
+            }, 250);
+        }
+
+        async function shareFullBackupFileNative() {
+            const { label, items } = getFilteredDeliveriesForBackup();
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                period: label,
+                deliveries: items,
+                clients
+            };
+            const jsonStr = JSON.stringify(payload, null, 2);
+            const fileName = `respaldo_rutacargo_${getLocalDateKey()}.json`;
+
+            try {
+                const file = new File([jsonStr], fileName, { type: 'application/json' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        title: 'Respaldo RutaCargo',
+                        text: `Respaldo RutaCargo (${label})`,
+                        files: [file]
+                    });
+                    return;
+                }
+            } catch (e) {}
+
+            // Respaldo si el navegador no soporta compartir archivos directo
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Archivo de respaldo descargado');
+        }
+
+        // =========================================================================
+        // 11. EXPORTAR / IMPORTAR JSON Y NAVEGACIÓN MÓVIL IPHONE 12 PRO
         // =========================================================================
         function exportClientsJSON() {
-            const dataStr = JSON.stringify(clients, null, 2);
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                clients,
+                deliveries: deliveryHistory
+            };
+            const dataStr = JSON.stringify(payload, null, 2);
             const blob = new Blob([dataStr], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -2072,9 +2912,13 @@
             reader.onload = (e) => {
                 try {
                     const imported = JSON.parse(e.target.result);
-                    if (Array.isArray(imported)) {
+                    const listToImport = Array.isArray(imported)
+                        ? imported
+                        : (imported && Array.isArray(imported.clients) ? imported.clients : null);
+
+                    if (listToImport) {
                         const existingMap = new Map(clients.map(c => [c.id, c]));
-                        imported.forEach(item => {
+                        listToImport.forEach(item => {
                             if (item && item.name && typeof item.lat === 'number' && typeof item.lng === 'number') {
                                 const id = item.id || ('cli-' + Date.now() + Math.random().toString(36).slice(2, 6));
                                 existingMap.set(id, { ...item, id });
@@ -2082,6 +2926,16 @@
                         });
                         clients = Array.from(existingMap.values());
                         saveClients();
+
+                        if (imported && Array.isArray(imported.deliveries)) {
+                            const delMap = new Map(deliveryHistory.map(d => [d.id, d]));
+                            imported.deliveries.forEach(d => {
+                                if (d && d.id) delMap.set(d.id, d);
+                            });
+                            deliveryHistory = Array.from(delMap.values());
+                            saveDeliveries();
+                        }
+
                         refreshAll();
                         showToast(`Lista restaurada (${clients.length} clientes)`);
                     } else {
