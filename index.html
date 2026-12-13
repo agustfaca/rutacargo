@@ -657,6 +657,44 @@
     </div>
 
     <!-- ===================================================================== -->
+    <!-- MODAL REGISTRAR NO ENTREGA CON MOTIVO RÁPIDO (Z-INDEX 1362)           -->
+    <!-- ===================================================================== -->
+    <div id="noDeliveryModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[1362] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-3.5 pb-safe">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-xl bg-rose-100 text-[#B55D4C] flex items-center justify-center font-extrabold text-xs">✕</span>
+                    <h3 class="font-extrabold text-base text-slate-900">Registrar No Entrega</h3>
+                </div>
+                <button onclick="closeNoDeliveryModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <p id="noDeliveryClientSummary" class="text-xs font-bold text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"></p>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Motivo rápido</label>
+                <div id="noDeliveryReasonsGrid" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Observación (opcional)</label>
+                <textarea id="noDeliveryCommentInput" rows="2" placeholder="Ej: Portón con candado, volver mañana por la mañana..." class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#B55D4C]"></textarea>
+            </div>
+
+            <p class="text-[11px] text-slate-500 bg-amber-50/85 border border-amber-200/70 rounded-xl px-3 py-2">
+                La bandera seguirá visible en el mapa (color ladrillo) para reportarla al final del día.
+            </p>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="closeNoDeliveryModal()" class="py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancelar</button>
+                <button type="button" onclick="submitNoDelivery()" class="py-2.5 rounded-xl text-xs font-bold text-white bg-[#B55D4C] hover:bg-[#9E4E3F] shadow-xs transition">✕ Guardar No Entrega</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
     <!-- MODAL HISTORIAL DE ENTREGADOS (HOY Y DÍAS ANTERIORES) (Z-INDEX 1355)  -->
     <!-- ===================================================================== -->
     <div id="deliveriesHistoryModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[1355] flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -821,15 +859,19 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Dirección o Link de Google Maps</label>
-                    <div class="flex gap-2">
-                        <input type="text" id="fieldAddress" placeholder="Calle, número, ciudad o link de Maps" class="flex-1 px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:bg-white focus:border-[#1D4E5F]">
-                        <button type="button" id="geocodeBtn" onclick="searchAddressNominatim()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+                    <div class="flex gap-1.5">
+                        <input type="text" id="fieldAddress" onpaste="handleAddressInputPaste(event)" placeholder="Calle, número, ciudad o link de Maps" class="flex-1 min-w-0 px-3 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:bg-white focus:border-[#1D4E5F]">
+                        <button type="button" onclick="pasteMapsLinkFromClipboard()" title="Pegar link o coordenadas de Google Maps" class="px-2.5 py-2.5 rounded-xl bg-[#1D4E5F] hover:bg-[#153B48] text-white text-[11px] font-bold flex items-center gap-1 shrink-0 transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            <span>Pegar Maps</span>
+                        </button>
+                        <button type="button" id="geocodeBtn" onclick="searchAddressNominatim()" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-1 shrink-0 transition">
                             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                             <span>Buscar</span>
                         </button>
                     </div>
                     <div id="geocodeResultsBox" class="hidden mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg divide-y divide-slate-100 max-h-40 overflow-y-auto"></div>
-                    <p id="coordsStatusLine" class="text-[11px] text-slate-500 mt-1.5">Buscá la dirección o usá "+ Marcar en mapa".</p>
+                    <p id="coordsStatusLine" class="text-[11px] text-slate-500 mt-1.5">Buscá la dirección, pegá un link con "Pegar Maps" o usá "Mapa".</p>
                 </div>
 
                 <div>
@@ -965,6 +1007,8 @@
         let selectedClientId = null;
         let pendingWaClientId = null;
         let pendingDeliveryClientId = null;
+        let pendingNoDeliveryClientId = null;
+        let selectedNoDeliveryReason = 'Cerrado';
         let pendingStopNumberClientId = null;
         let viewingDeliveryDateKey = '';
         let backupRangeMode = 'day';
@@ -1836,19 +1880,22 @@
                     </button>
                 </div>
 
-                <!-- Botones principales: Entregado + WhatsApp -->
-                <div class="grid ${client.phone ? 'grid-cols-2' : 'grid-cols-1'} gap-2 mt-2.5">
-                    <button type="button" onclick="openConfirmDeliveryModal('${client.id}')" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <!-- Botones principales: Entregado + No entregado + WhatsApp -->
+                <div class="grid grid-cols-2 gap-2 mt-2.5">
+                    <button type="button" onclick="openConfirmDeliveryModal('${client.id}')" class="py-2.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                         <span>✓ Entregado</span>
                     </button>
-                    ${client.phone ? `
-                        <button type="button" onclick="openWaQuickSelector('${client.id}')" class="py-2.5 px-3 rounded-xl bg-[#128C7E] hover:bg-[#0E7266] active:scale-98 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                            <span>${waBtnLabel}</span>
-                        </button>
-                    ` : ''}
+                    <button type="button" onclick="openNoDeliveryModal('${client.id}')" class="py-2.5 px-2.5 rounded-xl bg-[#B55D4C] hover:bg-[#9E4E3F] active:scale-98 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition">
+                        <span>✕ No entregado</span>
+                    </button>
                 </div>
+                ${client.phone ? `
+                    <button type="button" onclick="openWaQuickSelector('${client.id}')" class="w-full mt-2 py-2.5 px-3 rounded-xl bg-[#128C7E] hover:bg-[#0E7266] active:scale-98 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                        <span>${waBtnLabel}</span>
+                    </button>
+                ` : ''}
 
                 ${client.notes ? `
                     <div class="mt-2.5 p-2.5 rounded-xl bg-amber-50/85 border border-amber-200/70 text-xs text-slate-800 flex items-start gap-2 leading-relaxed">
@@ -1886,6 +1933,12 @@
                         class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold flex items-center gap-1 transition ${isPinMoveUnlocked ? 'bg-[#C86D51] text-white shadow-xs ring-2 ring-[#C86D51]/35' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
                         <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                         <span>Punt</span>
+                    </button>
+
+                    <button type="button" onclick="shareClientPointWithDriver('${client.id}')" title="Compartir punto con otro chofer por WhatsApp"
+                        class="text-[#1B4965] hover:underline flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                        <span>Compartir</span>
                     </button>
 
                     <button onclick="toggleClientVisibility('${client.id}', false)" class="text-rose-700 hover:text-rose-800 flex items-center gap-1">
@@ -2341,19 +2394,86 @@
         }
 
         function extractCoordsFromText(raw) {
-            const directMatch = raw.match(/(-?\d{1,2}\.\d{4,})\s*,\s*(-?\d{1,3}\.\d{4,})/);
-            if (directMatch) {
-                return { lat: parseFloat(directMatch[1]), lng: parseFloat(directMatch[2]) };
-            }
-            const dataMatch = raw.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);
+            if (!raw) return null;
+            let decoded = raw;
+            try { decoded = decodeURIComponent(raw); } catch (e) {}
+
+            // 1. Formato !3dLAT!4dLNG (enlaces largos de Google Maps)
+            const dataMatch = decoded.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);
             if (dataMatch) {
                 return { lat: parseFloat(dataMatch[1]), lng: parseFloat(dataMatch[2]) };
             }
-            const atMatch = raw.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/);
+            // 2. Parámetros q=LAT,LNG / query=LAT,LNG / ll=LAT,LNG
+            const paramMatch = decoded.match(/[?&](?:q|query|ll)=(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+            if (paramMatch) {
+                return { lat: parseFloat(paramMatch[1]), lng: parseFloat(paramMatch[2]) };
+            }
+            // 3. Formato @LAT,LNG
+            const atMatch = decoded.match(/@(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
             if (atMatch) {
                 return { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
             }
+            // 4. Coordenadas directas "LAT, LNG"
+            const directMatch = decoded.match(/(-?\d{1,2}\.\d{4,})\s*,\s*(-?\d{1,3}\.\d{4,})/);
+            if (directMatch) {
+                return { lat: parseFloat(directMatch[1]), lng: parseFloat(directMatch[2]) };
+            }
             return null;
+        }
+
+        function applyExtractedMapCoords(rawText) {
+            const extracted = extractCoordsFromText(rawText);
+            const resultsBox = document.getElementById('geocodeResultsBox');
+            if (extracted && !isNaN(extracted.lat) && !isNaN(extracted.lng)) {
+                document.getElementById('fieldLat').value = extracted.lat;
+                document.getElementById('fieldLng').value = extracted.lng;
+                document.getElementById('coordsStatusLine').innerHTML = `<span class="text-emerald-700 font-semibold">Ubicación exacta de Maps cargada (${extracted.lat.toFixed(5)}, ${extracted.lng.toFixed(5)})</span>`;
+                if (resultsBox) resultsBox.classList.add('hidden');
+                if (map) map.flyTo([extracted.lat, extracted.lng], 16);
+                showToast('Ubicación de Maps cargada');
+                return true;
+            }
+            if (/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(rawText)) {
+                document.getElementById('coordsStatusLine').innerHTML = `<span class="text-amber-700 font-semibold">Link corto detectado: abrilo en Maps, tocá el pin para copiar las coordenadas (ej: -27.24, -48.63) o usá "Mapa".</span>`;
+                showToast('Link corto: pegá las coordenadas del pin');
+                return true;
+            }
+            return false;
+        }
+
+        async function pasteMapsLinkFromClipboard() {
+            const addrInput = document.getElementById('fieldAddress');
+            const currentVal = addrInput.value.trim();
+            if (currentVal && applyExtractedMapCoords(currentVal)) {
+                return;
+            }
+
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    const clipText = (await navigator.clipboard.readText()).trim();
+                    if (clipText) {
+                        addrInput.value = clipText;
+                        if (!applyExtractedMapCoords(clipText)) {
+                            searchAddressNominatim();
+                        }
+                        return;
+                    }
+                }
+            } catch (e) {
+                // En iOS Safari el portapapeles puede pedir toque manual
+            }
+
+            addrInput.focus();
+            showToast('Tocá el casillero y elegí "Pegar"');
+        }
+
+        function handleAddressInputPaste(event) {
+            const pasted = (event.clipboardData || window.clipboardData)?.getData('text') || '';
+            if (pasted) {
+                setTimeout(() => {
+                    applyExtractedMapCoords(pasted);
+                }, 40);
+            }
         }
 
         async function searchAddressNominatim() {
@@ -2365,13 +2485,7 @@
                 return;
             }
 
-            const extracted = extractCoordsFromText(query);
-            if (extracted) {
-                document.getElementById('fieldLat').value = extracted.lat;
-                document.getElementById('fieldLng').value = extracted.lng;
-                document.getElementById('coordsStatusLine').innerHTML = `<span class="text-emerald-700 font-semibold">Ubicación exacta cargada (${extracted.lat.toFixed(5)}, ${extracted.lng.toFixed(5)})</span>`;
-                resultsBox.classList.add('hidden');
-                if (map) map.flyTo([extracted.lat, extracted.lng], 16);
+            if (applyExtractedMapCoords(query)) {
                 return;
             }
 
@@ -2574,6 +2688,7 @@
 
             deliveryHistory.unshift({
                 id: 'del-' + Date.now(),
+                status: 'entregado',
                 clientId: client.id,
                 clientCode: client.clientCode || '',
                 clientName: client.name,
@@ -2595,6 +2710,119 @@
             closeActionCard();
             refreshAll();
             showToast(`Entrega registrada: ${client.name}`);
+        }
+
+        // --- No Entregado con motivo rápido (mantiene la bandera activa en el mapa) ---
+        const NO_DELIVERY_REASONS = [
+            'Cerrado',
+            'Cliente ausente',
+            'Sin pago / Pix',
+            'Dirección incorrecta',
+            'Reprogramado',
+            'Otro motivo'
+        ];
+
+        function openNoDeliveryModal(clientId) {
+            const client = clients.find(c => c.id === clientId);
+            if (!client) return;
+            pendingNoDeliveryClientId = clientId;
+            selectedNoDeliveryReason = NO_DELIVERY_REASONS[0];
+            document.getElementById('noDeliveryClientSummary').textContent = `${client.clientCode ? '#' + client.clientCode + ' · ' : ''}${client.name}${client.address ? ' — ' + client.address : ''}`;
+            document.getElementById('noDeliveryCommentInput').value = '';
+            renderNoDeliveryReasonButtons();
+            document.getElementById('noDeliveryModal').classList.remove('hidden');
+        }
+
+        function closeNoDeliveryModal() {
+            pendingNoDeliveryClientId = null;
+            document.getElementById('noDeliveryModal').classList.add('hidden');
+        }
+
+        function selectNoDeliveryReason(reason) {
+            selectedNoDeliveryReason = reason;
+            renderNoDeliveryReasonButtons();
+        }
+
+        function renderNoDeliveryReasonButtons() {
+            const grid = document.getElementById('noDeliveryReasonsGrid');
+            if (!grid) return;
+            grid.innerHTML = NO_DELIVERY_REASONS.map(reason => {
+                const isSel = reason === selectedNoDeliveryReason;
+                return `
+                    <button type="button" onclick="selectNoDeliveryReason('${escapeHtml(reason)}')"
+                        class="py-2 px-2.5 rounded-xl border text-left text-xs font-bold transition ${isSel ? 'border-[#B55D4C] bg-rose-50 text-[#9E4E3F] ring-1 ring-[#B55D4C]' : 'border-slate-200 hover:bg-slate-50 text-slate-700'}">
+                        ${escapeHtml(reason)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function submitNoDelivery() {
+            const client = clients.find(c => c.id === pendingNoDeliveryClientId);
+            if (!client) {
+                closeNoDeliveryModal();
+                return;
+            }
+            const comment = document.getElementById('noDeliveryCommentInput').value.trim();
+            const now = new Date();
+            const dateKey = getLocalDateKey(now);
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            deliveryHistory.unshift({
+                id: 'nodel-' + Date.now(),
+                status: 'no_entregado',
+                reason: selectedNoDeliveryReason,
+                clientId: client.id,
+                clientCode: client.clientCode || '',
+                clientName: client.name,
+                address: client.address || '',
+                phone: client.phone || '',
+                color: '#B55D4C',
+                comment,
+                dateKey,
+                timeStr,
+                timestamp: now.toISOString()
+            });
+
+            // Mantiene la bandera activa en el mapa (en color ladrillo) para reportarla al final del día
+            client.active = true;
+            client.color = '#B55D4C';
+
+            saveDeliveries();
+            saveClients();
+            closeNoDeliveryModal();
+            refreshAll();
+            openActionCard(client);
+            showToast(`No entregado guardado (${selectedNoDeliveryReason})`);
+        }
+
+        // --- Compartir punto exacto con otro chofer por WhatsApp ---
+        function shareClientPointWithDriver(clientId) {
+            const client = clients.find(c => c.id === clientId);
+            if (!client) return;
+
+            const lines = [];
+            lines.push('*PUNTO DE ENTREGA — RUTACARGO*');
+            lines.push(`Cliente: ${client.clientCode ? '#' + client.clientCode + ' · ' : ''}${client.name}`);
+            if (client.address) lines.push(`Dirección: ${client.address}`);
+            if (client.phone) lines.push(`Teléfono: ${client.phone}`);
+            if (client.notes) lines.push(`Notas: ${client.notes}`);
+            lines.push('');
+            lines.push(`Google Maps: https://www.google.com/maps?q=${client.lat},${client.lng}`);
+            lines.push(`Waze: https://waze.com/ul?ll=${client.lat},${client.lng}&navigate=yes`);
+
+            const shareText = lines.join('\n');
+            copyTextToClipboard(shareText);
+            showToast('Punto copiado — abriendo WhatsApp...');
+
+            const encoded = encodeURIComponent(shareText);
+            setTimeout(() => {
+                if (appSettings.whatsappType === 'business') {
+                    window.location.href = `https://api.whatsapp.com/send?text=${encoded}`;
+                } else {
+                    window.location.href = `https://wa.me/?text=${encoded}`;
+                }
+            }, 220);
         }
 
         function openDeliveriesModal() {
@@ -2646,20 +2874,27 @@
 
             if (items.length === 0) {
                 listEl.innerHTML = `
-                    <div class="text-center py-10 px-4 text-slate-400">
-                        <p class="text-sm font-bold text-slate-600">Sin entregas registradas en esta fecha</p>
-                        <p class="text-xs mt-1">Usá las flechas para revisar días anteriores.</p>
+                    <div class="text-center py-10 px-4">
+                        <p class="text-sm font-bold text-slate-700">Sin movimientos en esta fecha</p>
+                        <p class="text-xs text-slate-400 mt-1">Usá las flechas arriba para ver otros días.</p>
                     </div>
                 `;
                 return;
             }
 
-            listEl.innerHTML = items.map(item => `
-                <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+            listEl.innerHTML = items.map(item => {
+                const isFailed = item.status === 'no_entregado';
+                const statusBadge = isFailed
+                    ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-100 text-[#9E4E3F]">✕ No entregado${item.reason ? ': ' + escapeHtml(item.reason) : ''}</span>`
+                    : `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">✓ Entregado</span>`;
+
+                return `
+                <div class="p-3 rounded-2xl border ${isFailed ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200 bg-slate-50/70'} space-y-1.5">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">${escapeHtml(item.timeStr || '')}</span>
+                                <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-200 text-slate-800">${escapeHtml(item.timeStr || '')}</span>
+                                ${statusBadge}
                                 ${item.clientCode ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-800 text-white">#${escapeHtml(item.clientCode)}</span>` : ''}
                                 <span class="font-bold text-xs text-slate-900 truncate">${escapeHtml(item.clientName)}</span>
                             </div>
@@ -2675,7 +2910,8 @@
                         </div>
                     ` : ''}
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         function openStopNumberModal(clientId) {
@@ -2811,18 +3047,24 @@
 
         function buildBackupWhatsAppText() {
             const { label, items } = getFilteredDeliveriesForBackup();
+            const deliveredList = items.filter(d => d.status !== 'no_entregado');
+            const failedList = items.filter(d => d.status === 'no_entregado');
             const lines = [];
             lines.push(`*RESPALDO RUTACARGO — ${label}*`);
-            lines.push(`Entregas en período: ${items.length}`);
+            lines.push(`Entregados: ${deliveredList.length} | No entregados: ${failedList.length}`);
             lines.push('');
 
             if (items.length === 0) {
-                lines.push('_Sin entregas registradas en este período._');
+                lines.push('_Sin movimientos registrados en este período._');
             } else {
                 items.forEach((d, idx) => {
                     const codePart = d.clientCode ? `#${d.clientCode} ` : '';
+                    const isFailed = d.status === 'no_entregado';
+                    const statusTag = isFailed
+                        ? `[✕ NO ENTREGADO${d.reason ? ' - ' + d.reason : ''}]`
+                        : `[✓ ENTREGADO]`;
                     const notePart = d.comment ? ` | Nota: ${d.comment}` : '';
-                    lines.push(`${idx + 1}. [${d.dateKey} ${d.timeStr || ''}] ${codePart}${d.clientName}${notePart}`);
+                    lines.push(`${idx + 1}. ${statusTag} [${d.dateKey} ${d.timeStr || ''}] ${codePart}${d.clientName}${notePart}`);
                 });
             }
 
